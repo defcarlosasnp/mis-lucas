@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router';
 import { Toaster } from 'sonner';
-import { LayoutDashboard, ListOrdered, Target, CalendarClock, Plus } from 'lucide-react';
+import { LayoutDashboard, ListOrdered, Target, CalendarClock, Plus, Settings, WifiOff } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -49,6 +49,19 @@ export default function App() {
     ensureSeed().finally(() => setReady(true));
   }, []);
 
+  // Atajo de escritorio: "N" abre un movimiento nuevo (si no estás escribiendo)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (el.closest('input, textarea, select, [contenteditable], [role="dialog"]')) return;
+      e.preventDefault();
+      setForm({ open: true, type: 'expense' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const ctx: AppCtx = {
     month,
     setMonth,
@@ -61,8 +74,44 @@ export default function App() {
   return (
     <Ctx.Provider value={ctx}>
       <HashRouter>
-        <div className="mx-auto min-h-dvh max-w-lg pt-safe">
-          <main className="px-4 pb-28 pt-4">
+        {/* Escritorio: menú lateral */}
+        <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-border bg-surface px-4 py-6 lg:flex">
+          <div className="mb-6 flex items-center gap-2 px-2">
+            <img src="./icon.svg" alt="" className="h-9 w-9" />
+            <span className="text-xl font-bold tracking-tight">Mis Lucas</span>
+          </div>
+          <button
+            onClick={() => ctx.openNew()}
+            className="mb-6 flex h-11 items-center justify-center gap-2 rounded-xl bg-primary font-medium text-primary-fg shadow-lg shadow-primary/20 transition-transform active:scale-[0.98]"
+            title="Atajo: tecla N"
+          >
+            <Plus size={20} strokeWidth={2.5} /> Nuevo movimiento
+          </button>
+          <nav className="space-y-1">
+            {[...NAV, { to: '/ajustes', label: 'Ajustes', icon: Settings }].map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors',
+                    isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:bg-surface-2 hover:text-text',
+                  )
+                }
+              >
+                <Icon size={20} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          <p className="mt-auto flex items-start gap-2 px-3 text-xs leading-relaxed text-muted">
+            <WifiOff size={15} className="mt-0.5 shrink-0" /> Funciona sin conexión. Tus datos quedan en este equipo.
+          </p>
+        </aside>
+
+        <div className="mx-auto min-h-dvh max-w-lg pt-safe lg:ml-60 lg:max-w-none">
+          <main className="px-4 pb-28 pt-4 lg:mx-auto lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
             {ready && (
               <Routes>
                 <Route path="/" element={<Inicio />} />
@@ -74,7 +123,7 @@ export default function App() {
             )}
           </main>
 
-          <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/90 backdrop-blur pb-safe">
+          <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/90 backdrop-blur pb-safe lg:hidden">
             <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
               {NAV.slice(0, 2).map((n) => (
                 <NavItem key={n.to} {...n} />

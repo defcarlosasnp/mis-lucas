@@ -44,19 +44,23 @@ export default function Inicio() {
   const empty = txs.length === 0;
 
   return (
-    <div className="space-y-4 animate-[fade_.3s]">
-      <header className="flex items-center justify-between">
+    <div className="animate-[fade_.3s]">
+      <header className="mb-4 flex items-center justify-between lg:mb-6">
         <div className="flex items-center gap-2">
-          <img src="./icon.svg" alt="" className="h-8 w-8" />
-          <h1 className="whitespace-nowrap text-lg font-bold tracking-tight">Mis Lucas</h1>
+          <img src="./icon.svg" alt="" className="h-8 w-8 lg:hidden" />
+          <h1 className="whitespace-nowrap text-lg font-bold tracking-tight lg:hidden">Mis Lucas</h1>
+          <h1 className="hidden text-2xl font-bold tracking-tight lg:block">Resumen</h1>
         </div>
         <div className="flex items-center">
           <MonthSwitcher month={month} onChange={setMonth} />
-          <Link to="/ajustes" aria-label="Ajustes" className="grid h-10 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2">
+          <Link to="/ajustes" aria-label="Ajustes" className="grid h-10 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2 lg:hidden">
             <Settings size={19} />
           </Link>
         </div>
       </header>
+
+      {/* En escritorio las tarjetas fluyen en dos columnas */}
+      <div className="space-y-4 lg:block lg:columns-2 lg:gap-5 lg:space-y-0 lg:[&>*]:mb-5 lg:[&>*]:break-inside-avoid">
 
       {/* Saldo */}
       <Card className="relative overflow-hidden bg-gradient-to-br from-primary-soft to-surface">
@@ -105,7 +109,7 @@ export default function Inicio() {
       )}
 
       {empty ? (
-        <Card>
+        <Card className="lg:[column-span:all]">
           <EmptyState icon={<Wallet size={26} />} title="Aún no hay movimientos este mes">
             <p>Toca el botón + para registrar tu primer gasto o ingreso.</p>
             <Button variant="outline" size="sm" className="mt-4" onClick={() => loadDemoData()}>
@@ -247,6 +251,7 @@ export default function Inicio() {
           </Card>
         </>
       )}
+      </div>
     </div>
   );
 }

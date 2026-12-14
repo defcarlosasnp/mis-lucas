@@ -41,7 +41,7 @@ export default function Movimientos() {
   if (txs === undefined) return null;
 
   return (
-    <div className="space-y-4 animate-[fade_.3s]">
+    <div className="space-y-4 animate-[fade_.3s] lg:mx-auto lg:max-w-3xl">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-bold tracking-tight">Movimientos</h1>
         <MonthSwitcher month={month} onChange={setMonth} />

@@ -28,7 +28,7 @@ export default function Cuentas() {
     }
   };
   return (
-    <div className="space-y-4 animate-[fade_.3s]">
+    <div className="space-y-4 animate-[fade_.3s] lg:mx-auto lg:max-w-3xl">
       <h1 className="text-xl font-bold tracking-tight">Cuentas y cuotas</h1>
       <Segmented
         value={tab}

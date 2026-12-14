@@ -49,7 +49,7 @@ export default function Presupuesto() {
     setEditing({ id, name, current: statuses.get(id)?.limit ?? 0, suggestion: avgBy.get(id) ?? 0 });
 
   return (
-    <div className="space-y-4 animate-[fade_.3s]">
+    <div className="space-y-4 animate-[fade_.3s] lg:mx-auto lg:max-w-3xl">
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-bold tracking-tight">Presupuesto</h1>
         <MonthSwitcher month={month} onChange={setMonth} />

@@ -22,7 +22,7 @@ export default function Ajustes() {
   const archived = cats.filter((c) => c.archived);
 
   return (
-    <div className="space-y-4 animate-[fade_.3s]">
+    <div className="space-y-4 animate-[fade_.3s] lg:mx-auto lg:max-w-3xl">
       <h1 className="text-xl font-bold tracking-tight">Ajustes</h1>
 
       <Card>
