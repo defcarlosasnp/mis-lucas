@@ -26,7 +26,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
 
       - run: npm ci
@@ -36,7 +35,9 @@ jobs:
 
       - name: Compilar APK
         working-directory: android
+        # El runner de GitHub ya trae el SDK de Android (ANDROID_HOME)
         run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon \
             -PversionCode=${{ github.run_number }} \
