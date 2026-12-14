@@ -21,6 +21,10 @@ create table if not exists public.records (
 
 create index if not exists records_user_server_at on public.records (user_id, server_at);
 
+-- Acceso por la API solo para usuarios con sesión (no para anónimos)
+revoke all on table public.records from anon;
+grant select, insert, update, delete on table public.records to authenticated;
+
 -- Seguridad: cada usuario solo puede ver y escribir sus propias filas
 alter table public.records enable row level security;
 
