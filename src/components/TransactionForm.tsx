@@ -1,0 +1,227 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { toast } from 'sonner';
+import { Trash2, CreditCard, Banknote, ArrowLeftRight, Landmark } from 'lucide-react';
+import { Button, Input, Label, Segmented, Sheet } from './ui';
+import { CategoryIcon } from './CategoryIcon';
+import { useCategories } from '@/hooks/data';
+import { addTransaction, updateTransaction, deleteTransaction, restoreTransaction } from '@/db/repo';
+import type { PayMethod, Transaction, TxType } from '@/db/db';
+import { formatCLP, formatNumber, parseCLP } from '@/lib/money';
+import { todayISO } from '@/lib/dates';
+import { cn } from '@/lib/utils';
+
+const schema = z.object({
+  type: z.enum(['expense', 'income']),
+  amount: z.number().int().positive('Ingresa un monto mayor a $0').max(99_999_999_999, 'Monto demasiado grande'),
+  categoryId: z.string().min(1, 'Elige una categoría'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida'),
+  note: z.string().max(120, 'Máximo 120 caracteres'),
+  method: z.enum(['debito', 'credito', 'efectivo', 'transferencia']),
+});
+type FormValues = z.infer<typeof schema>;
+
+export const METHODS: { value: PayMethod; label: string; icon: typeof CreditCard }[] = [
+  { value: 'debito', label: 'Débito', icon: Landmark },
+  { value: 'credito', label: 'Crédito', icon: CreditCard },
+  { value: 'efectivo', label: 'Efectivo', icon: Banknote },
+  { value: 'transferencia', label: 'Transfer.', icon: ArrowLeftRight },
+];
+
+const QUICK = [1_000, 5_000, 10_000, 20_000];
+
+export interface FormState {
+  open: boolean;
+  type?: TxType;
+  editing?: Transaction;
+}
+
+export function TransactionForm({ state, onClose }: { state: FormState; onClose: () => void }) {
+  const { list } = useCategories();
+  const editing = state.editing;
+  const amountRef = useRef<HTMLInputElement | null>(null);
+
+  const defaults = useMemo<FormValues>(
+    () =>
+      editing
+        ? { type: editing.type, amount: editing.amount, categoryId: editing.categoryId, date: editing.date, note: editing.note, method: editing.method }
+        : { type: state.type ?? 'expense', amount: 0, categoryId: '', date: todayISO(), note: '', method: 'debito' },
+    [editing, state.type],
+  );
+
+  const { control, handleSubmit, watch, setValue, reset, register, formState } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: defaults,
+  });
+
+  useEffect(() => {
+    if (state.open) {
+      reset(defaults);
+      // El teclado numérico aparece de inmediato al abrir
+      setTimeout(() => amountRef.current?.focus(), 80);
+    }
+  }, [state.open, defaults, reset]);
+
+  const type = watch('type');
+  const amount = watch('amount');
+  const cats = list.filter((c) => c.type === type && (!c.archived || c.id === editing?.categoryId));
+
+  const onSubmit = async (v: FormValues) => {
+    if (editing) {
+      await updateTransaction(editing.id, v);
+      toast.success('Movimiento actualizado');
+    } else {
+      await addTransaction(v);
+      toast.success(`${v.type === 'income' ? 'Ingreso' : 'Gasto'} de ${formatCLP(v.amount)} guardado`);
+    }
+    onClose();
+  };
+
+  const onDelete = async () => {
+    if (!editing) return;
+    const removed = await deleteTransaction(editing.id);
+    onClose();
+    toast('Movimiento eliminado', {
+      action: { label: 'Deshacer', onClick: () => removed && restoreTransaction(removed) },
+    });
+  };
+
+  return (
+    <Sheet open={state.open} onOpenChange={(o) => !o && onClose()} title={editing ? 'Editar movimiento' : 'Nuevo movimiento'}>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <Controller
+          control={control}
+          name="type"
+          render={({ field }) => (
+            <Segmented
+              value={field.value}
+              onChange={(v) => {
+                field.onChange(v);
+                setValue('categoryId', '');
+              }}
+              options={[
+                { value: 'expense', label: 'Gasto', tone: 'text-expense' },
+                { value: 'income', label: 'Ingreso', tone: 'text-income' },
+              ]}
+            />
+          )}
+        />
+
+        <div>
+          <Label htmlFor="monto">Monto</Label>
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <div className={cn('flex items-baseline rounded-2xl border bg-surface-2 px-4 py-2', formState.errors.amount ? 'border-danger' : 'border-transparent')}>
+                <span className={cn('mr-1 text-3xl font-semibold', type === 'income' ? 'text-income' : 'text-expense')}>$</span>
+                <input
+                  id="monto"
+                  ref={(el) => {
+                    field.ref(el);
+                    amountRef.current = el;
+                  }}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="0"
+                  className="tabular w-full bg-transparent text-4xl font-semibold outline-none placeholder:text-muted"
+                  value={field.value ? formatNumber(field.value) : ''}
+                  onChange={(e) => field.onChange(parseCLP(e.target.value))}
+                  aria-invalid={!!formState.errors.amount}
+                />
+              </div>
+            )}
+          />
+          {formState.errors.amount && <p className="mt-1 text-sm text-danger">{formState.errors.amount.message}</p>}
+          <div className="mt-2 flex gap-2">
+            {QUICK.map((q) => (
+              <Button key={q} size="sm" variant="secondary" className="flex-1 tabular" onClick={() => setValue('amount', (amount || 0) + q, { shouldValidate: true })}>
+                +{formatNumber(q)}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <Label>Categoría</Label>
+          <Controller
+            control={control}
+            name="categoryId"
+            render={({ field }) => (
+              <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Categoría">
+                {cats.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={field.value === c.id}
+                    onClick={() => field.onChange(c.id)}
+                    className={cn(
+                      'flex flex-col items-center gap-1 rounded-xl border p-2 text-center text-[11px] leading-tight transition-colors',
+                      field.value === c.id ? 'border-primary bg-primary-soft' : 'border-transparent hover:bg-surface-2',
+                    )}
+                  >
+                    <CategoryIcon category={c} size={36} />
+                    <span className="line-clamp-2">{c.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+          {formState.errors.categoryId && <p className="mt-1 text-sm text-danger">{formState.errors.categoryId.message}</p>}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="fecha">Fecha</Label>
+            <Input id="fecha" type="date" max="2100-12-31" {...register('date')} />
+          </div>
+          <div>
+            <Label htmlFor="nota">Nota</Label>
+            <Input id="nota" placeholder="Ej: Lider, almuerzo…" maxLength={120} {...register('note')} />
+          </div>
+        </div>
+
+        <div>
+          <Label>Medio de pago</Label>
+          <Controller
+            control={control}
+            name="method"
+            render={({ field }) => (
+              <div className="grid grid-cols-4 gap-2">
+                {METHODS.map(({ value, label, icon: Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => field.onChange(value)}
+                    aria-pressed={field.value === value}
+                    className={cn(
+                      'flex flex-col items-center gap-1 rounded-xl border py-2 text-xs transition-colors',
+                      field.value === value ? 'border-primary bg-primary-soft text-text' : 'border-border text-muted hover:bg-surface-2',
+                    )}
+                  >
+                    <Icon size={18} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+        </div>
+
+        <div className="flex gap-2 pt-1">
+          {editing && (
+            <Button variant="danger" size="lg" onClick={onDelete} aria-label="Eliminar movimiento">
+              <Trash2 size={18} />
+            </Button>
+          )}
+          <Button type="submit" size="lg" className="flex-1" disabled={formState.isSubmitting}>
+            {editing ? 'Guardar cambios' : `Guardar ${type === 'income' ? 'ingreso' : 'gasto'}`}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}

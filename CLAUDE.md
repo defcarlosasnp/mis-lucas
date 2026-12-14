@@ -1,0 +1,22 @@
+# Mis Lucas — contexto para Claude
+
+App de finanzas personales para Chile (PWA sin conexión), proyecto de portafolio del autor
+(otros proyectos: Bibli, AnatoMed 3D, SoloTCG, Ecos de Hierro). Responde siempre en español.
+
+## Comandos
+- `npm run dev` (puerto 5180) · `npm test` · `npx tsc --noEmit -p .` · `npm run build` · `npm run preview`
+
+## Reglas
+- Montos en CLP como **enteros**. Formatear siempre con `formatCLP` / `formatNumber` (`src/lib/money.ts`).
+- Fechas guardadas como texto local `YYYY-MM-DD`; meses como `YYYY-MM` (`src/lib/dates.ts`). No usar `toISOString()` para fechas locales (cambia el día por la zona horaria).
+- La lógica de cálculo va en funciones puras en `src/lib/stats.ts`, con pruebas en `stats.test.ts`.
+- Acceso a datos en `src/db/repo.ts`; los componentes leen con `useLiveQuery` (hooks en `src/hooks/data.ts`).
+- Si cambias el esquema de Dexie, agrega una nueva `version()` en `src/db/db.ts`; nunca edites la versión 1.
+- Componentes base en `src/components/ui` (estilo shadcn, código propio). Colores por tokens CSS en `src/index.css` (claro y oscuro).
+- Los datos nunca salen del dispositivo, salvo APIs públicas sin datos personales (p. ej. mindicador.cl).
+- Revisar la interfaz en un viewport de teléfono (iPhone 13) en modo claro y oscuro.
+
+## Estado
+- Etapa 1 lista: movimientos, categorías, presupuestos (total y por categoría), panel con gráficos, búsqueda, tema, datos de ejemplo, PWA sin conexión.
+- Siguiente (Etapa 2): compras en cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar.
+- Luego: escaneo de boletas con Tesseract.js (Etapa 3); respaldo y exportación a Excel con ExcelJS (Etapa 4).
