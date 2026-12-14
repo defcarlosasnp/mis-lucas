@@ -30,7 +30,18 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // El lector de boletas (~6 MB) no se descarga al instalar: se guarda la primera vez que se usa
+        globIgnores: ['ocr/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'lector-boletas', expiration: { maxEntries: 10 } },
+          },
+        ],
+      },
     }),
   ],
   test: { environment: 'node', include: ['src/**/*.test.ts'] },

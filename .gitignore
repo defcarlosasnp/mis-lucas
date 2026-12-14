@@ -8,3 +8,4 @@ mis-lucas-capturas.png
 .env
 .env.local
 .env.*.local
+public/ocr/

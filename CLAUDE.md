@@ -23,8 +23,11 @@ App de finanzas personales para Chile (PWA sin conexión), proyecto de portafoli
 - Sincronización: `src/sync/engine.ts` (lógica, probada con un servidor falso), `src/sync/supabase.ts` (cliente), `src/sync/store.ts` (sesión y estado). Cada tabla sincronizada usa `_ts` (último cambio) y `_r` (vino de la nube). Tabla nueva que deba sincronizarse → agregarla a `SYNC_TABLES` y al `check` de la migración SQL. `settings` NO se sincroniza.
 - Supabase se configura con `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (`.env.production` versionado con la clave pública; `.env.local` para desarrollo); sin ellas la app funciona solo en local.
 
+- Boletas: `src/lib/receipt.ts` (interpreta el texto, funciones puras con pruebas), `src/lib/ocr.ts` (preprocesado + Tesseract), `src/lib/learn.ts` (sugerencia de categoría desde el historial). Los archivos del OCR se copian a `public/ocr` con `scripts/copy-ocr.mjs` (predev/prebuild; carpeta ignorada en git).
+
 ## Estado
 - Etapa 1 lista: movimientos, categorías, presupuestos (total y por categoría), panel con gráficos, búsqueda, tema, datos de ejemplo, PWA sin conexión.
 - Etapa 2 lista: cuotas (`plans`, transacciones con `planId`), cuentas del hogar (`bills`, pagos con `billId`), recordatorios nativos (`src/lib/notify.ts`), indicadores de mindicador.cl, proyección fijo/variable, Capacitor + CI.
 - Extra: cuentas semestrales/anuales (`frequency`, `dueMonth`), vista de escritorio con menú lateral, sincronización con Supabase.
-- Luego: escaneo de boletas con Tesseract.js (Etapa 3); respaldo y exportación a Excel con ExcelJS (Etapa 4).
+- Etapa 3 lista: escaneo de boletas con OCR local y categorización que aprende.
+- Siguiente (Etapa 4): respaldo y exportación a Excel con ExcelJS (Etapa 4).

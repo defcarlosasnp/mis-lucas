@@ -29,6 +29,9 @@ app (PWA), funciona **sin conexión** y los datos se quedan solo en tu dispositi
 - **Indicadores** UF, dólar, euro y UTM del día (mindicador.cl) con conversor; funcionan sin conexión
   con los últimos valores descargados.
 - **Proyección realista**: separa el gasto variable (a tu ritmo actual) de cuotas y cuentas fijas.
+- **Escanear boletas**: foto o galería → se lee **en el dispositivo** (Tesseract.js, sin enviar la imagen)
+  y completa monto, fecha, comercio y medio de pago. Reconoce comercios chilenos frecuentes (Lider, Jumbo,
+  Copec, Cruz Verde…) y la **categoría se aprende** de lo que elegiste antes para ese comercio.
 - **Pagos anuales y semestrales**: permiso de circulación, SOAP, revisión técnica, contribuciones…
 - **Cuenta y sincronización** (Supabase): tus datos en la web y en el celular. "Primero local": la app
   funciona sin conexión y sincroniza al volver; si un dato cambió en dos equipos, gana el más reciente.
@@ -104,6 +107,7 @@ la app, al hacer cambios, cada minuto y al recuperar la conexión.
 | PWA | vite-plugin-pwa (Workbox) |
 | App nativa | Capacitor 8 (Android) + notificaciones locales |
 | Nube (opcional) | Supabase: Auth + Postgres con RLS |
+| OCR | Tesseract.js 7 + modelo español (servidos desde `public/ocr`, sin CDN) |
 | Pruebas | Vitest + fake-indexeddb; Playwright para revisar la interfaz |
 
 ## Estructura
@@ -124,5 +128,5 @@ src/
 
 - [x] **Etapa 1** — Base: movimientos, categorías, presupuestos, panel, sin conexión
 - [x] **Etapa 2** — Cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar, app de Android
-- [ ] **Etapa 3** — Escanear boletas (Tesseract.js en el teléfono) y categorización que aprende
+- [x] **Etapa 3** — Escanear boletas (Tesseract.js en el teléfono) y categorización que aprende
 - [ ] **Etapa 4** — Respaldo/restauración, exportar a Excel (ExcelJS), pulido para el portafolio
