@@ -4,11 +4,11 @@ import { Plus, CalendarClock, CreditCard, Check, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useApp } from '@/App';
 import { useBills, useCategories, useMonthTransactions, usePlans, usePlanTransactions } from '@/hooks/data';
-import { billInstances, commitmentsByMonth, planProgress, type BillInstance } from '@/lib/commitments';
+import { billInstances, commitmentsByMonth, planProgress, nextOccurrence, billDueDate, type BillInstance } from '@/lib/commitments';
 import { formatCLP, formatCompact, formatNumber, parseCLP } from '@/lib/money';
 import { currentMonth, monthLabel, shiftMonth, todayISO, dayLabel } from '@/lib/dates';
 import { saveBill, deleteBill, payBill, savePlan, deletePlan, restoreTransaction, deleteTransaction } from '@/db/repo';
-import type { Bill, InstallmentPlan, PayMethod } from '@/db/db';
+import type { Bill, BillFrequency, InstallmentPlan, PayMethod } from '@/db/db';
 import { Button, Card, CardTitle, EmptyState, Input, Label, Progress, Segmented, Sheet } from '@/components/ui';
 import { MonthSwitcher } from '@/components/common';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -59,6 +59,31 @@ export const STATUS_CLASS: Record<BillInstance['status'], string> = {
   paid: 'bg-primary-soft text-primary',
 };
 
+export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+/** Atajos para crear cuentas comunes (los anuales vienen con su mes típico en Chile). */
+const PRESETS: Partial<Bill>[] = [
+  { name: 'Luz', frequency: 'monthly', categoryId: 'cuentas' },
+  { name: 'Agua', frequency: 'monthly', categoryId: 'cuentas' },
+  { name: 'Gas', frequency: 'monthly', categoryId: 'cuentas' },
+  { name: 'Internet', frequency: 'monthly', categoryId: 'cuentas' },
+  { name: 'Celular', frequency: 'monthly', categoryId: 'cuentas' },
+  { name: 'Arriendo', frequency: 'monthly', categoryId: 'hogar' },
+  { name: 'Gastos comunes', frequency: 'monthly', categoryId: 'hogar' },
+  { name: 'Permiso de circulación', frequency: 'yearly', dueMonth: 3, dueDay: 31, remindDays: 15, categoryId: 'transporte' },
+  { name: 'SOAP', frequency: 'yearly', dueMonth: 3, dueDay: 31, remindDays: 15, categoryId: 'transporte' },
+  { name: 'Revisión técnica', frequency: 'yearly', remindDays: 15, categoryId: 'transporte' },
+  { name: 'Contribuciones', frequency: 'semiannual', dueMonth: 4, dueDay: 30, remindDays: 7, categoryId: 'hogar' },
+];
+
+export function frequencyText(b: Bill) {
+  const f = b.frequency ?? 'monthly';
+  if (f === 'monthly') return `día ${b.dueDay}`;
+  const m = MESES[(b.dueMonth ?? 1) - 1].toLowerCase();
+  if (f === 'yearly') return `anual, ${b.dueDay} de ${m}`;
+  return `semestral, ${b.dueDay} de ${m} y ${MESES[((b.dueMonth ?? 1) + 5) % 12].toLowerCase()}`;
+}
+
 export function dueText(i: BillInstance) {
   if (i.status === 'paid') return `Pagada ${dayLabel(i.payment!.date).toLowerCase()}`;
   if (i.daysLeft < 0) return `Venció hace ${-i.daysLeft} día${i.daysLeft === -1 ? '' : 's'}`;
@@ -76,6 +101,15 @@ function BillsTab() {
   const [paying, setPaying] = useState<BillInstance | null>(null);
 
   const instances = useMemo(() => billInstances(bills ?? [], txs ?? [], month, todayISO()), [bills, txs, month]);
+  // Anuales y semestrales: siempre visibles con su próxima fecha
+  const periodic = useMemo(
+    () =>
+      (bills ?? [])
+        .filter((b) => b.active && (b.frequency ?? 'monthly') !== 'monthly')
+        .map((bill) => ({ bill, due: billDueDate(bill, nextOccurrence(bill, currentMonth())) }))
+        .sort((a, b) => a.due.localeCompare(b.due)),
+    [bills],
+  );
   if (!bills || !txs) return null;
   const pending = instances.filter((i) => i.status !== 'paid').reduce((s, i) => s + i.bill.amount, 0);
   const paid = instances.filter((i) => i.status === 'paid').reduce((s, i) => s + (i.payment?.amount ?? 0), 0);
@@ -89,7 +123,9 @@ function BillsTab() {
         </Button>
       </div>
 
-      {instances.length === 0 ? (
+      {instances.length === 0 && periodic.length > 0 ? (
+        <Card className="text-center text-sm text-muted">No hay cuentas que venzan en este mes.</Card>
+      ) : instances.length === 0 ? (
         <Card>
           <EmptyState icon={<CalendarClock size={26} />} title="Agrega tus cuentas fijas">
             Luz, agua, internet, arriendo o el plan del celular. Te avisamos antes de que venzan y ves cuánto te falta pagar cada mes.
@@ -115,7 +151,7 @@ function BillsTab() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{i.bill.name}</p>
                     <p className={cn('text-xs', i.status === 'overdue' || i.status === 'today' ? 'text-danger' : 'text-muted')}>
-                      {dueText(i)} · día {i.bill.dueDay}
+                      {dueText(i)} · {frequencyText(i.bill)}
                     </p>
                   </div>
                 </button>
@@ -141,6 +177,24 @@ function BillsTab() {
         </>
       )}
 
+      {periodic.length > 0 && (
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-semibold text-muted">Pagos anuales y semestrales</h2>
+          <Card className="px-2 py-1">
+            {periodic.map(({ bill, due }) => (
+              <button key={bill.id} onClick={() => setEditing(bill)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-surface-2">
+                <CategoryIcon category={byId.get(bill.categoryId)} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{bill.name}</p>
+                  <p className="text-xs text-muted">Próximo: {dayLabel(due).toLowerCase()} {due.slice(0, 4)}</p>
+                </div>
+                <span className="tabular text-sm font-semibold">{formatCLP(bill.amount)}</span>
+              </button>
+            ))}
+          </Card>
+        </section>
+      )}
+
       <BillSheet editing={editing} onClose={() => setEditing(null)} />
       <PaySheet instance={paying} month={month} onClose={() => setPaying(null)} />
     </>
@@ -156,10 +210,15 @@ function BillSheet({ editing, onClose }: { editing: Partial<Bill> | null; onClos
     setD(editing ?? {});
   }
   const cats = list.filter((c) => c.type === 'expense' && !c.archived);
+  const freq: BillFrequency = d.frequency ?? 'monthly';
   const valid = !!d.name?.trim() && (d.amount ?? 0) > 0 && (d.dueDay ?? 0) >= 1 && (d.dueDay ?? 0) <= 31 && !!d.categoryId;
   const save = async () => {
     if (!valid) return;
-    await saveBill({ name: d.name!, categoryId: d.categoryId!, amount: d.amount!, dueDay: d.dueDay!, remindDays: d.remindDays ?? 2 }, d.id);
+    const frequency = d.frequency ?? 'monthly';
+    await saveBill(
+      { name: d.name!, categoryId: d.categoryId!, amount: d.amount!, dueDay: d.dueDay!, remindDays: d.remindDays ?? 2, frequency, dueMonth: frequency === 'monthly' ? undefined : d.dueMonth ?? 1 },
+      d.id,
+    );
     toast.success(d.id ? 'Cuenta actualizada' : 'Cuenta agregada');
     onClose();
   };
@@ -176,16 +235,46 @@ function BillSheet({ editing, onClose }: { editing: Partial<Bill> | null; onClos
           <Label htmlFor="b-nombre">Nombre</Label>
           <Input id="b-nombre" placeholder="Ej: Luz, Internet, Arriendo" maxLength={40} value={d.name ?? ''} onChange={(e) => setD({ ...d, name: e.target.value })} />
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {['Luz', 'Agua', 'Gas', 'Internet', 'Celular', 'Arriendo', 'Gastos comunes', 'Isapre'].map((s) => (
-              <button key={s} type="button" onClick={() => setD({ ...d, name: s })} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs hover:bg-border">
-                {s}
+            {PRESETS.map((p) => (
+              <button key={p.name} type="button" onClick={() => setD({ ...d, ...p })} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs hover:bg-border">
+                {p.name}
               </button>
             ))}
           </div>
         </div>
+        <div>
+          <Label>Se paga</Label>
+          <Segmented
+            value={freq}
+            onChange={(v) => setD({ ...d, frequency: v, dueMonth: v === 'monthly' ? undefined : d.dueMonth ?? 3, remindDays: v === 'monthly' ? Math.min(d.remindDays ?? 2, 5) : Math.max(d.remindDays ?? 7, 7) })}
+            options={[
+              { value: 'monthly', label: 'Cada mes' },
+              { value: 'semiannual', label: 'Semestral' },
+              { value: 'yearly', label: 'Una vez al año' },
+            ]}
+          />
+        </div>
+        {freq !== 'monthly' && (
+          <div>
+            <Label htmlFor="b-mes">{freq === 'yearly' ? 'Mes de vencimiento' : 'Primer mes de vencimiento'}</Label>
+            <select
+              id="b-mes"
+              value={d.dueMonth ?? 3}
+              onChange={(e) => setD({ ...d, dueMonth: Number(e.target.value) })}
+              className="h-11 w-full rounded-xl border border-border bg-surface px-3 text-[15px] text-text outline-none focus:border-primary"
+            >
+              {MESES.map((m, i) => (
+                <option key={m} value={i + 1}>
+                  {m}
+                  {freq === 'semiannual' ? ` y ${MESES[(i + 6) % 12].toLowerCase()}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor="b-monto">Monto estimado</Label>
+            <Label htmlFor="b-monto">{freq === 'monthly' ? 'Monto estimado' : 'Monto estimado de cada pago'}</Label>
             <Input id="b-monto" inputMode="numeric" placeholder="$0" className="tabular" value={d.amount ? `$${formatNumber(d.amount)}` : ''} onChange={(e) => setD({ ...d, amount: parseCLP(e.target.value) })} />
           </div>
           <div>
@@ -198,12 +287,21 @@ function BillSheet({ editing, onClose }: { editing: Partial<Bill> | null; onClos
           <Segmented
             value={String(d.remindDays ?? 2)}
             onChange={(v) => setD({ ...d, remindDays: Number(v) })}
-            options={[
-              { value: '0', label: 'El día' },
-              { value: '1', label: '1 día antes' },
-              { value: '3', label: '3 días' },
-              { value: '5', label: '5 días' },
-            ]}
+            options={
+              freq === 'monthly'
+                ? [
+                    { value: '0', label: 'El día' },
+                    { value: '1', label: '1 día antes' },
+                    { value: '3', label: '3 días' },
+                    { value: '5', label: '5 días' },
+                  ]
+                : [
+                    { value: '3', label: '3 días' },
+                    { value: '7', label: '1 semana' },
+                    { value: '15', label: '15 días' },
+                    { value: '30', label: '1 mes' },
+                  ]
+            }
           />
         </div>
         <div>

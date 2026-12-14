@@ -4,8 +4,8 @@ import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
 import { TrendingUp, TrendingDown, Wallet, Sparkles, Settings, CalendarClock } from 'lucide-react';
 import { useApp } from '@/App';
 import { useBills, useBudgets, useCategories, useLastMonths, useMonthTransactions } from '@/hooks/data';
-import { billInstances, projectMonth } from '@/lib/commitments';
-import { todayISO } from '@/lib/dates';
+import { billInstances, projectMonth, upcomingBills } from '@/lib/commitments';
+import { todayISO, shiftMonth } from '@/lib/dates';
 import { Indicators } from '@/components/Indicators';
 import { STATUS_CLASS, STATUS_LABEL, dueText } from '@/pages/Cuentas';
 import { totals, byCategory, byMonth, budgetStatus, pace } from '@/lib/stats';
@@ -37,7 +37,8 @@ export default function Inicio() {
   const instances = useMemo(() => billInstances(bills ?? [], txs ?? [], month, todayISO()), [bills, txs, month]);
   const proj = projectMonth(txs ?? [], prog.current ? instances : [], prog.elapsed, prog.total, todayISO());
   const rhythm = { ...pace(t.expense, total?.amount, prog.elapsed, prog.total), projected: proj.projected, daily: proj.daily };
-  const upcoming = instances.filter((i) => i.status !== 'paid' && i.daysLeft <= 7).slice(0, 3);
+  const nextTxs = useMonthTransactions(shiftMonth(month, 1));
+  const upcoming = useMemo(() => upcomingBills(bills ?? [], txs ?? [], nextTxs ?? [], todayISO()).slice(0, 4), [bills, txs, nextTxs]);
   const recent = useMemo(() => [...(txs ?? [])].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1)).slice(0, 5), [txs]);
 
   if (txs === undefined) return null;

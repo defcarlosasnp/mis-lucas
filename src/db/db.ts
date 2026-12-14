@@ -32,6 +32,8 @@ export interface InstallmentPlan {
   createdAt: number;
 }
 
+export type BillFrequency = 'monthly' | 'semiannual' | 'yearly';
+
 /** Cuenta del hogar que se repite cada mes (luz, agua, internet, arriendo…). */
 export interface Bill {
   id: string;
@@ -41,6 +43,10 @@ export interface Bill {
   dueDay: number; // día de vencimiento 1..31
   remindDays: number; // avisar N días antes
   active: boolean;
+  /** Cada cuánto se paga (por defecto mensual). */
+  frequency?: BillFrequency;
+  /** Mes de vencimiento (1-12) para cuentas anuales o semestrales. */
+  dueMonth?: number;
   createdAt: number;
 }
 

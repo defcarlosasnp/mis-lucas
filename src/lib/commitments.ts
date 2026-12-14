@@ -61,6 +61,32 @@ export function billDueDate(bill: Pick<Bill, 'dueDay'>, month: string) {
   return `${month}-${String(Math.min(bill.dueDay, days)).padStart(2, '0')}`;
 }
 
+/** ¿La cuenta vence en este mes? Mensual: siempre; anual: su mes; semestral: su mes y 6 meses después. */
+export function billOccursIn(bill: Pick<Bill, 'frequency' | 'dueMonth'>, month: string) {
+  const f = bill.frequency ?? 'monthly';
+  if (f === 'monthly') return true;
+  const m = Number(month.slice(5, 7));
+  const d = bill.dueMonth ?? 1;
+  if (f === 'yearly') return m === d;
+  return m === d || m === ((d + 5) % 12) + 1;
+}
+
+/** Próximo mes ('YYYY-MM') en que vence la cuenta, desde `fromMonth` inclusive. */
+export function nextOccurrence(bill: Pick<Bill, 'frequency' | 'dueMonth'>, fromMonth: string) {
+  let m = fromMonth;
+  for (let i = 0; i < 13; i++) {
+    if (billOccursIn(bill, m)) return m;
+    m = shiftMonthKey(m, 1);
+  }
+  return fromMonth;
+}
+
+function shiftMonthKey(month: string, delta: number) {
+  const [y, mo] = month.split('-').map(Number);
+  const d = new Date(y, mo - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export type BillStatus = 'paid' | 'overdue' | 'today' | 'soon' | 'pending';
 
 export interface BillInstance {
@@ -75,7 +101,7 @@ export function billInstances(bills: Bill[], monthTxs: Transaction[], month: str
   const paidBy = new Map<string, Transaction>();
   for (const t of monthTxs) if (t.billId) paidBy.set(t.billId, t);
   return bills
-    .filter((b) => b.active)
+    .filter((b) => b.active && billOccursIn(b, month))
     .map((bill) => {
       const due = billDueDate(bill, month);
       const daysLeft = differenceInCalendarDays(parseISO(due), parseISO(today));
@@ -110,4 +136,16 @@ export function projectMonth(monthTxs: Transaction[], instances: BillInstance[],
   const daysLeft = Math.max(0, totalDays - elapsed);
   const projected = Math.round(variableToDate + variableFuture + daily * daysLeft + fixed + pendingBills);
   return { projected, daily: Math.round(daily), fixed: fixed + pendingBills, pendingBills };
+}
+
+/**
+ * Cuentas por pagar pronto, mirando este mes y el siguiente: aparecen con la anticipación
+ * configurada en cada cuenta (mínimo `horizon` días).
+ */
+export function upcomingBills(bills: Bill[], thisMonthTxs: Transaction[], nextMonthTxs: Transaction[], today: string, horizon = 7) {
+  const m0 = today.slice(0, 7);
+  const m1 = shiftMonthKey(m0, 1);
+  return [...billInstances(bills, thisMonthTxs, m0, today), ...billInstances(bills, nextMonthTxs, m1, today)]
+    .filter((i) => i.status !== 'paid' && i.daysLeft <= Math.max(horizon, i.bill.remindDays))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
 }

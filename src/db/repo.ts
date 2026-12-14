@@ -1,4 +1,4 @@
-import { db, type Bill, type Category, type InstallmentPlan, type Transaction, type TxType, type PayMethod } from './db';
+import { db, type Bill, type BillFrequency, type Category, type InstallmentPlan, type Transaction, type TxType, type PayMethod } from './db';
 import { splitInstallments, installmentDates } from '@/lib/commitments';
 import { DEFAULT_CATEGORIES } from './seed';
 import { uid } from '@/lib/utils';
@@ -112,6 +112,8 @@ export interface BillInput {
   amount: number;
   dueDay: number;
   remindDays: number;
+  frequency?: BillFrequency;
+  dueMonth?: number;
 }
 
 export async function saveBill(input: BillInput, id?: string) {

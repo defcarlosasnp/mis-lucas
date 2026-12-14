@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { splitInstallments, installmentDates, planProgress, commitmentsByMonth, billDueDate, billInstances, projectMonth } from './commitments';
+import { splitInstallments, installmentDates, planProgress, commitmentsByMonth, billDueDate, billInstances, projectMonth, billOccursIn, nextOccurrence, upcomingBills } from './commitments';
 import { parseIndicadores, refreshIndicadores, cachedIndicadores } from './indicadores';
 import { planReminders } from './notify';
 import { db, type Bill, type Transaction } from '@/db/db';
@@ -91,6 +91,41 @@ describe('cuentas del hogar', () => {
       ['Agua', 0, 13, 10],
     ]);
     expect(new Set(r.map((x) => x.id)).size).toBe(2);
+  });
+});
+
+describe('cuentas anuales y semestrales', () => {
+  const permiso = bill({ id: 'permiso', name: 'Permiso de circulación', frequency: 'yearly', dueMonth: 3, dueDay: 31, remindDays: 15, amount: 120_000 });
+  const semestral = bill({ id: 'contri', name: 'Contribuciones', frequency: 'semiannual', dueMonth: 4, dueDay: 30 });
+  it('vencen solo en sus meses', () => {
+    expect(billOccursIn(permiso, '2027-03')).toBe(true);
+    expect(billOccursIn(permiso, '2027-04')).toBe(false);
+    expect(billOccursIn(semestral, '2027-04')).toBe(true);
+    expect(billOccursIn(semestral, '2027-10')).toBe(true);
+    expect(billOccursIn(semestral, '2027-05')).toBe(false);
+    expect(billOccursIn(bill({}), '2027-05')).toBe(true); // mensual por defecto
+  });
+  it('próximo vencimiento', () => {
+    expect(nextOccurrence(permiso, '2026-12')).toBe('2027-03');
+    expect(nextOccurrence(semestral, '2026-12')).toBe('2027-04');
+    expect(nextOccurrence(permiso, '2027-03')).toBe('2027-03');
+  });
+  it('no aparece en meses que no corresponden', () => {
+    expect(billInstances([permiso], [], '2026-12', '2026-12-14')).toEqual([]);
+    expect(billInstances([permiso], [], '2027-03', '2027-03-10')[0].due).toBe('2027-03-31');
+  });
+  it('próximos vencimientos respetan la anticipación de cada cuenta', () => {
+    // 20 de febrero: el permiso vence el 31 de marzo (39 días) → aún no
+    expect(upcomingBills([permiso], [], [], '2027-02-20').length).toBe(0);
+    // 20 de marzo: faltan 11 días y avisa con 15 → sí
+    expect(upcomingBills([permiso], [], [], '2027-03-20').map((i) => i.bill.id)).toEqual(['permiso']);
+    // Mensual del mes siguiente que vence en 3 días
+    const luz = bill({ id: 'luz', dueDay: 2, remindDays: 2 });
+    expect(upcomingBills([luz], [tx({ billId: 'luz', date: '2027-03-02' })], [], '2027-03-30').map((i) => i.due)).toEqual(['2027-04-02']);
+  });
+  it('recordatorio del permiso 15 días antes', () => {
+    const r = planReminders([permiso], [], new Date(2027, 2, 1, 12));
+    expect(r.map((x) => [x.at.getMonth(), x.at.getDate()])).toEqual([[2, 16]]);
   });
 });
 

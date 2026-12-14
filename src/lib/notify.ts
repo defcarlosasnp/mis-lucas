@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { addDays, parseISO, set } from 'date-fns';
 import type { Bill, Transaction } from '@/db/db';
-import { billDueDate } from './commitments';
+import { billDueDate, billOccursIn } from './commitments';
 import { formatCLP } from './money';
 import { monthKey, shiftMonth } from './dates';
 
@@ -43,7 +43,7 @@ export function planReminders(bills: Bill[], payments: Transaction[], now = new 
   const m0 = monthKey(now);
   for (const month of [m0, shiftMonth(m0, 1)]) {
     for (const b of bills) {
-      if (!b.active || paid.has(`${b.id}:${month}`)) continue;
+      if (!b.active || !billOccursIn(b, month) || paid.has(`${b.id}:${month}`)) continue;
       const due = parseISO(billDueDate(b, month));
       const at = set(addDays(due, -b.remindDays), { hours: 10, minutes: 0, seconds: 0, milliseconds: 0 });
       if (at <= now) continue;
