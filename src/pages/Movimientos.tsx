@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Search, ListOrdered, X } from 'lucide-react';
+import { Search, ListOrdered, X, FileSpreadsheet } from 'lucide-react';
+import { toast } from 'sonner';
+import { exportExcel } from '@/components/DataTools';
+import { Button } from '@/components/ui';
 import { useApp } from '@/App';
 import { useCategories, useMonthTransactions } from '@/hooks/data';
 import { groupByDay, normalize, totals } from '@/lib/stats';
@@ -43,7 +46,18 @@ export default function Movimientos() {
   return (
     <div className="space-y-4 animate-[fade_.3s] lg:mx-auto lg:max-w-3xl">
       <header className="flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight">Movimientos</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="text-xl font-bold tracking-tight">Movimientos</h1>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Exportar este mes a Excel"
+            title="Exportar este mes a Excel"
+            onClick={() => exportExcel('month', month).then((n) => toast.success(`Excel listo con ${n} movimientos`)).catch(() => toast.error('No se pudo generar el Excel'))}
+          >
+            <FileSpreadsheet size={18} />
+          </Button>
+        </div>
         <MonthSwitcher month={month} onChange={setMonth} />
       </header>
 

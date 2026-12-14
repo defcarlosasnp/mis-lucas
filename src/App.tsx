@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useState } from 'react';
 import { HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router';
 import { Toaster } from 'sonner';
 import { LayoutDashboard, ListOrdered, Target, CalendarClock, Plus, Settings, WifiOff } from 'lucide-react';
@@ -15,11 +15,11 @@ import { currentMonth } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import type { Transaction, TxType } from '@/db/db';
 import { useTheme, type ThemePref } from '@/hooks/useTheme';
-import Inicio from '@/pages/Inicio';
-import Movimientos from '@/pages/Movimientos';
-import Presupuesto from '@/pages/Presupuesto';
-import Ajustes from '@/pages/Ajustes';
-import Cuentas from '@/pages/Cuentas';
+const Inicio = lazy(() => import('@/pages/Inicio'));
+const Movimientos = lazy(() => import('@/pages/Movimientos'));
+const Presupuesto = lazy(() => import('@/pages/Presupuesto'));
+const Ajustes = lazy(() => import('@/pages/Ajustes'));
+const Cuentas = lazy(() => import('@/pages/Cuentas'));
 import { SyncBadge, SyncNotices } from '@/components/SyncCard';
 import { startSync } from '@/sync/store';
 
@@ -121,6 +121,7 @@ export default function App() {
         <div className="mx-auto min-h-dvh max-w-lg pt-safe lg:ml-60 lg:max-w-none">
           <main className="px-4 pb-28 pt-4 lg:mx-auto lg:max-w-6xl lg:px-10 lg:pb-12 lg:pt-8">
             {ready && (
+              <Suspense fallback={<div className="grid h-64 place-items-center text-sm text-muted">Cargando…</div>}>
               <Routes>
                 <Route path="/" element={<Inicio />} />
                 <Route path="/movimientos" element={<Movimientos />} />
@@ -128,6 +129,7 @@ export default function App() {
                 <Route path="/ajustes" element={<Ajustes />} />
                 <Route path="/cuentas" element={<Cuentas />} />
               </Routes>
+              </Suspense>
             )}
           </main>
 

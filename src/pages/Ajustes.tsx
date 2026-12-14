@@ -10,6 +10,7 @@ import { Button, Card, CardTitle, Input, Label, Segmented, Sheet } from '@/compo
 import { CategoryIcon, ICONS, COLORS } from '@/components/CategoryIcon';
 import { cn } from '@/lib/utils';
 import { SyncCard } from '@/components/SyncCard';
+import { DataTools } from '@/components/DataTools';
 
 export default function Ajustes() {
   const { theme, setTheme } = useApp();
@@ -95,9 +96,10 @@ export default function Ajustes() {
         <CardTitle className="mb-1">Tus datos</CardTitle>
         <p className="mb-3 flex gap-2 text-sm text-muted">
           <Info size={16} className="mt-0.5 shrink-0" />
-          Los datos viven en este dispositivo y, si inicias sesión, también en tu cuenta. Los indicadores (UF, dólar, UTM) se descargan de mindicador.cl, sin enviar tus datos. El respaldo y la exportación a Excel llegan en una próxima etapa.
+          Los datos viven en este dispositivo y, si inicias sesión, también en tu cuenta. Descarga un respaldo de vez en cuando o exporta tus movimientos a Excel.
         </p>
-        <div className="grid gap-2">
+        <DataTools />
+        <div className="mt-2 grid gap-2">
           <Button
             variant="outline"
             onClick={async () => {
@@ -135,7 +137,16 @@ export default function Ajustes() {
         </div>
       </Card>
 
-      <p className="pb-4 text-center text-xs text-muted">Mis Lucas · versión 0.3 · funciona sin conexión</p>
+      <p className="pb-4 text-center text-xs text-muted">
+        Mis Lucas · versión 1.0 · hecha por{' '}
+        <a href="https://defcarlosasnp.github.io/portafolio/" target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-2 hover:underline">
+          Carlos Calderón
+        </a>{' '}
+        ·{' '}
+        <a href="https://github.com/defcarlosasnp/mis-lucas" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+          código
+        </a>
+      </p>
 
       <CategorySheet editing={editing} onClose={() => setEditing(null)} />
     </div>

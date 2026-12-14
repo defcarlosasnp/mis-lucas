@@ -1,41 +1,54 @@
-# Mis Lucas
+<p align="center"><img src="public/icon.svg" width="88" alt="" /></p>
 
-Finanzas personales para el día a día, pensada para Chile. Se instala en el teléfono como una
-app (PWA), funciona **sin conexión** y los datos se quedan solo en tu dispositivo.
+<h1 align="center">Mis Lucas</h1>
 
-> Estado: **Etapa 2+** — cuotas, cuentas (mensuales, semestrales y anuales) con recordatorios, UF/UTM/dólar,
-> app de Android y sincronización entre dispositivos con Supabase.
->
-> - Web: https://defcarlosasnp.github.io/mis-lucas/
-> - APK de Android: https://github.com/defcarlosasnp/mis-lucas/releases/latest
+<p align="center">
+  <b>Finanzas personales para Chile: gastos, cuotas, cuentas y boletas en tu bolsillo.</b><br />
+  Funciona sin conexión, se instala como app y sincroniza entre tus dispositivos.
+</p>
+
+<p align="center">
+  <a href="https://defcarlosasnp.github.io/mis-lucas/"><b>▶ Probar la web</b></a> ·
+  <a href="https://github.com/defcarlosasnp/mis-lucas/releases/latest"><b>📱 Descargar APK</b></a> ·
+  <a href="https://defcarlosasnp.github.io/portafolio/">Portafolio</a>
+</p>
+
+<p align="center">
+  <img src="docs/capturas/movil-inicio.png" width="200" alt="Resumen del mes" />
+  <img src="docs/capturas/movil-boleta.png" width="200" alt="Boleta escaneada" />
+  <img src="docs/capturas/movil-cuotas.png" width="200" alt="Compras en cuotas" />
+  <img src="docs/capturas/movil-presupuesto.png" width="200" alt="Presupuesto" />
+</p>
+
+<p align="center"><img src="docs/capturas/escritorio.png" width="820" alt="Vista de escritorio" /></p>
+
+> Para probarla rápido: abre la web y toca **"Probar con datos de ejemplo"** (6 meses de movimientos,
+> cuentas y cuotas ficticias).
 
 ## Funciones
 
-- **Registrar gastos e ingresos** en segundos: teclado numérico, montos rápidos (+1.000, +5.000…),
-  categoría, fecha, nota y medio de pago (débito, crédito, efectivo, transferencia).
-- **Panel del mes**: saldo, ingresos y gastos, gasto por categoría (dona), últimos 6 meses (barras)
-  y últimos movimientos.
-- **Presupuesto**: límite mensual total y por categoría, con barra que cambia a amarillo al 80 % y a
-  rojo al pasarse, cuánto puedes gastar por día y proyección a fin de mes. Sugiere límites con el
-  promedio de tus últimos 3 meses.
-- **Movimientos**: agrupados por día, búsqueda sin tildes, filtros por tipo y categoría, edición y
-  borrado con "Deshacer".
-- **Categorías** personalizables (nombre, ícono y color) y archivables sin perder el historial.
-- Modo claro, oscuro o según el sistema.
-- **Compras en cuotas**: registras la compra una vez (con o sin interés) y cada cuota aparece en su mes.
-  Muestra la deuda total, lo comprometido de los próximos 12 meses y cuándo terminas de pagar.
-- **Cuentas del hogar** (luz, agua, internet, arriendo…): vencimientos del mes, "Pagar" con un toque y
-  **recordatorios** como notificación del sistema en la app de Android.
-- **Indicadores** UF, dólar, euro y UTM del día (mindicador.cl) con conversor; funcionan sin conexión
-  con los últimos valores descargados.
-- **Proyección realista**: separa el gasto variable (a tu ritmo actual) de cuotas y cuentas fijas.
-- **Escanear boletas**: foto o galería → se lee **en el dispositivo** (Tesseract.js, sin enviar la imagen)
-  y completa monto, fecha, comercio y medio de pago. Reconoce comercios chilenos frecuentes (Lider, Jumbo,
-  Copec, Cruz Verde…) y la **categoría se aprende** de lo que elegiste antes para ese comercio.
-- **Pagos anuales y semestrales**: permiso de circulación, SOAP, revisión técnica, contribuciones…
-- **Cuenta y sincronización** (Supabase): tus datos en la web y en el celular. "Primero local": la app
-  funciona sin conexión y sincroniza al volver; si un dato cambió en dos equipos, gana el más reciente.
-- **Datos de ejemplo** de 6 meses para probarla o mostrarla en el portafolio.
+**Día a día**
+- **Registrar en segundos**: teclado numérico, montos rápidos, categoría, fecha, nota y medio de pago.
+- **Escanear boletas**: foto o galería → se lee **en el dispositivo** (Tesseract.js, la imagen no sale del
+  teléfono) y completa monto, fecha, comercio, RUT y medio de pago. Reconoce comercios chilenos (Lider,
+  Jumbo, Copec, Cruz Verde…) y la **categoría se aprende** de lo que elegiste antes para cada comercio.
+- **Movimientos** agrupados por día, búsqueda sin tildes, filtros, edición y borrado con "Deshacer".
+
+**Planificación**
+- **Presupuesto** total y por categoría (amarillo al 80 %, rojo al pasarse), cuánto puedes gastar por día
+  y límites sugeridos con el promedio de tus últimos 3 meses.
+- **Proyección realista** del mes: gasto variable a tu ritmo + cuotas y cuentas fijas.
+- **Compras en cuotas** (con o sin interés): cada cuota aparece en su mes; deuda total, lo comprometido a
+  12 meses y cuándo terminas de pagar.
+- **Cuentas del hogar** mensuales, semestrales y anuales (luz, arriendo, permiso de circulación, SOAP…),
+  con **recordatorios** como notificación del sistema en Android.
+- **UF, dólar, euro y UTM** del día (mindicador.cl) con conversor, disponibles sin conexión.
+
+**Tus datos**
+- **Sin conexión** (PWA + IndexedDB) y **sincronización** opcional con Supabase entre web y celular.
+- **Respaldo** en un archivo y restauración (combinar o reemplazar).
+- **Exportar a Excel** con formato: movimientos, resumen mensual, categorías, cuotas y cuentas.
+- Modo claro/oscuro, vista de escritorio con menú lateral y atajo **N** para un movimiento nuevo.
 
 ## Cómo correrla
 
@@ -108,20 +121,27 @@ la app, al hacer cambios, cada minuto y al recuperar la conexión.
 | App nativa | Capacitor 8 (Android) + notificaciones locales |
 | Nube (opcional) | Supabase: Auth + Postgres con RLS |
 | OCR | Tesseract.js 7 + modelo español (servidos desde `public/ocr`, sin CDN) |
+| Excel | ExcelJS (se carga solo al exportar) |
 | Pruebas | Vitest + fake-indexeddb; Playwright para revisar la interfaz |
 
 ## Estructura
 
 ```
 src/
-  db/db.ts           esquema de Dexie (movimientos, categorías, presupuestos, ajustes)
-  db/repo.ts         operaciones: guardar, editar, borrar, datos de ejemplo
-  db/seed.ts         categorías por defecto
-  lib/stats.ts       cálculos puros: totales, por categoría, por mes, presupuestos, ritmo
-  lib/money.ts       formato y lectura de pesos chilenos
-  lib/dates.ts       meses y días en español
-  components/        formulario, íconos de categoría, filas, selector de mes, UI base
-  pages/             Inicio, Movimientos, Presupuesto, Ajustes
+  db/                esquema de Dexie, operaciones y categorías por defecto
+  lib/stats.ts       totales, categorías, meses, presupuestos y ritmo de gasto
+  lib/commitments.ts cuotas, cuentas del hogar y proyección del mes
+  lib/receipt.ts     interpretación de boletas chilenas (total, fecha, RUT, comercio)
+  lib/learn.ts       categoría sugerida según tu historial
+  lib/ocr.ts         lectura de imágenes con Tesseract.js
+  lib/backup.ts      respaldo y restauración
+  lib/excel.ts       exportación a Excel
+  lib/notify.ts      recordatorios nativos
+  sync/              sincronización con Supabase (motor primero-local)
+  components/        formulario, escáner, UI base, sincronización, datos
+  pages/             Inicio, Movimientos, Cuentas, Presupuesto, Ajustes
+supabase/migrations/ esquema y seguridad (RLS) de la nube
+android/             proyecto nativo (Capacitor)
 ```
 
 ## Hoja de ruta
@@ -129,4 +149,11 @@ src/
 - [x] **Etapa 1** — Base: movimientos, categorías, presupuestos, panel, sin conexión
 - [x] **Etapa 2** — Cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar, app de Android
 - [x] **Etapa 3** — Escanear boletas (Tesseract.js en el teléfono) y categorización que aprende
-- [ ] **Etapa 4** — Respaldo/restauración, exportar a Excel (ExcelJS), pulido para el portafolio
+- [x] **Etapa 4** — Respaldo/restauración, exportar a Excel, carga por partes, vista previa al compartir
+
+Pruebas: `npm test` ejecuta 65 pruebas (cálculos, base de datos, sincronización entre dos equipos,
+lectura de boletas, respaldo y Excel).
+
+---
+
+Hecha por [Carlos Calderón](https://defcarlosasnp.github.io/portafolio/) con apoyo de Claude.

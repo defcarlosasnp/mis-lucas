@@ -7,7 +7,7 @@ import { useBills, useBudgets, useCategories, useLastMonths, useMonthTransaction
 import { billInstances, projectMonth, upcomingBills } from '@/lib/commitments';
 import { todayISO, shiftMonth } from '@/lib/dates';
 import { Indicators } from '@/components/Indicators';
-import { STATUS_CLASS, STATUS_LABEL, dueText } from '@/pages/Cuentas';
+import { STATUS_CLASS, STATUS_LABEL, dueText } from '@/lib/billText';
 import { totals, byCategory, byMonth, budgetStatus, pace } from '@/lib/stats';
 import { formatCLP, formatCompact } from '@/lib/money';
 import { monthLabel, monthProgress } from '@/lib/dates';

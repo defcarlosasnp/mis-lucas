@@ -30,4 +30,4 @@ App de finanzas personales para Chile (PWA sin conexión), proyecto de portafoli
 - Etapa 2 lista: cuotas (`plans`, transacciones con `planId`), cuentas del hogar (`bills`, pagos con `billId`), recordatorios nativos (`src/lib/notify.ts`), indicadores de mindicador.cl, proyección fijo/variable, Capacitor + CI.
 - Extra: cuentas semestrales/anuales (`frequency`, `dueMonth`), vista de escritorio con menú lateral, sincronización con Supabase.
 - Etapa 3 lista: escaneo de boletas con OCR local y categorización que aprende.
-- Siguiente (Etapa 4): respaldo y exportación a Excel con ExcelJS (Etapa 4).
+- Etapa 4 lista: respaldo (`src/lib/backup.ts`), Excel (`src/lib/excel.ts`, ExcelJS con import dinámico), guardar archivos (`src/lib/files.ts`: descarga en web, Compartir en Android), páginas con React.lazy, capturas en `docs/capturas` y `public/og-image.jpg`.
