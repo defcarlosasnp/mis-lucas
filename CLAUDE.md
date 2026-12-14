@@ -21,7 +21,7 @@ App de finanzas personales para Chile (PWA sin conexión), proyecto de portafoli
 - CI: `.github/workflows/web.yml` (GitHub Pages) y `android.yml` (APK en Releases).
 
 - Sincronización: `src/sync/engine.ts` (lógica, probada con un servidor falso), `src/sync/supabase.ts` (cliente), `src/sync/store.ts` (sesión y estado). Cada tabla sincronizada usa `_ts` (último cambio) y `_r` (vino de la nube). Tabla nueva que deba sincronizarse → agregarla a `SYNC_TABLES` y al `check` de la migración SQL. `settings` NO se sincroniza.
-- Supabase se configura con `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (.env.local o variables del repo); sin ellas la app funciona solo en local.
+- Supabase se configura con `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (`.env.production` versionado con la clave pública; `.env.local` para desarrollo); sin ellas la app funciona solo en local.
 
 ## Estado
 - Etapa 1 lista: movimientos, categorías, presupuestos (total y por categoría), panel con gráficos, búsqueda, tema, datos de ejemplo, PWA sin conexión.

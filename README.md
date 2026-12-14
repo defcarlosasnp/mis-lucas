@@ -72,8 +72,8 @@ Sin configurar nada, la app funciona solo en el dispositivo. Para activar las cu
 3. **Authentication → URL Configuration**: *Site URL* = `https://defcarlosasnp.github.io/mis-lucas/`
    (y agrega `http://localhost:5180` en *Redirect URLs* para desarrollo).
 4. **Project Settings → API**: copia la *Project URL* y la clave *anon / publishable*.
-5. En GitHub: **Settings → Secrets and variables → Actions → Variables** crea `SUPABASE_URL` y
-   `SUPABASE_ANON_KEY`. Para desarrollo local, copia `.env.example` como `.env.local`.
+5. Pon la URL y la clave pública en `.env.production` (ya está configurado para el proyecto de
+   Mis Lucas). Para desarrollo local, copia `.env.example` como `.env.local`.
 
 La clave *anon* es pública por diseño: cada usuario solo puede leer y escribir sus propias filas gracias
 a las políticas RLS de la migración.
