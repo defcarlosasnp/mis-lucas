@@ -3,7 +3,8 @@
 Finanzas personales para el día a día, pensada para Chile. Se instala en el teléfono como una
 app (PWA), funciona **sin conexión** y los datos se quedan solo en tu dispositivo.
 
-> Estado: **Etapa 2** — cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar y app de Android.
+> Estado: **Etapa 2+** — cuotas, cuentas (mensuales, semestrales y anuales) con recordatorios, UF/UTM/dólar,
+> app de Android y sincronización entre dispositivos con Supabase.
 >
 > - Web: https://defcarlosasnp.github.io/mis-lucas/
 > - APK de Android: https://github.com/defcarlosasnp/mis-lucas/releases/latest
@@ -28,6 +29,9 @@ app (PWA), funciona **sin conexión** y los datos se quedan solo en tu dispositi
 - **Indicadores** UF, dólar, euro y UTM del día (mindicador.cl) con conversor; funcionan sin conexión
   con los últimos valores descargados.
 - **Proyección realista**: separa el gasto variable (a tu ritmo actual) de cuotas y cuentas fijas.
+- **Pagos anuales y semestrales**: permiso de circulación, SOAP, revisión técnica, contribuciones…
+- **Cuenta y sincronización** (Supabase): tus datos en la web y en el celular. "Primero local": la app
+  funciona sin conexión y sincroniza al volver; si un dato cambió en dos equipos, gana el más reciente.
 - **Datos de ejemplo** de 6 meses para probarla o mostrarla en el portafolio.
 
 ## Cómo correrla
@@ -59,6 +63,26 @@ npx cap sync android
 npx cap open android   # luego Run ▶ con tu teléfono conectado por USB
 ```
 
+## Sincronización con Supabase (opcional)
+
+Sin configurar nada, la app funciona solo en el dispositivo. Para activar las cuentas:
+
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
+2. **SQL Editor** → pega [`supabase/migrations/20261214000000_mis_lucas_sync.sql`](supabase/migrations/20261214000000_mis_lucas_sync.sql) → **Run**.
+3. **Authentication → URL Configuration**: *Site URL* = `https://defcarlosasnp.github.io/mis-lucas/`
+   (y agrega `http://localhost:5180` en *Redirect URLs* para desarrollo).
+4. **Project Settings → API**: copia la *Project URL* y la clave *anon / publishable*.
+5. En GitHub: **Settings → Secrets and variables → Actions → Variables** crea `SUPABASE_URL` y
+   `SUPABASE_ANON_KEY`. Para desarrollo local, copia `.env.example` como `.env.local`.
+
+La clave *anon* es pública por diseño: cada usuario solo puede leer y escribir sus propias filas gracias
+a las políticas RLS de la migración.
+
+**Cómo funciona** (`src/sync/engine.ts`): los cambios locales se marcan con `_ts` mediante hooks de Dexie,
+los borrados se anotan en una cola, y cada sincronización sube lo cambiado (función `push_records`,
+que solo acepta cambios más recientes) y baja lo nuevo del servidor (`server_at`). Se sincroniza al abrir
+la app, al hacer cambios, cada minuto y al recuperar la conexión.
+
 ## Publicación automática
 
 | Flujo | Qué hace |
@@ -79,6 +103,7 @@ npx cap open android   # luego Run ▶ con tu teléfono conectado por USB
 | Fechas | date-fns (en español) |
 | PWA | vite-plugin-pwa (Workbox) |
 | App nativa | Capacitor 8 (Android) + notificaciones locales |
+| Nube (opcional) | Supabase: Auth + Postgres con RLS |
 | Pruebas | Vitest + fake-indexeddb; Playwright para revisar la interfaz |
 
 ## Estructura

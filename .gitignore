@@ -5,3 +5,6 @@ dev-dist
 .DS_Store
 *.tsbuildinfo
 mis-lucas-capturas.png
+.env
+.env.local
+.env.*.local

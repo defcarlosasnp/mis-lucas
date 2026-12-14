@@ -20,7 +20,11 @@ App de finanzas personales para Chile (PWA sin conexión), proyecto de portafoli
 - Commits a nombre del autor: `Carlos Calderón <87336607+defcarlosasnp@users.noreply.github.com>`.
 - CI: `.github/workflows/web.yml` (GitHub Pages) y `android.yml` (APK en Releases).
 
+- Sincronización: `src/sync/engine.ts` (lógica, probada con un servidor falso), `src/sync/supabase.ts` (cliente), `src/sync/store.ts` (sesión y estado). Cada tabla sincronizada usa `_ts` (último cambio) y `_r` (vino de la nube). Tabla nueva que deba sincronizarse → agregarla a `SYNC_TABLES` y al `check` de la migración SQL. `settings` NO se sincroniza.
+- Supabase se configura con `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (.env.local o variables del repo); sin ellas la app funciona solo en local.
+
 ## Estado
 - Etapa 1 lista: movimientos, categorías, presupuestos (total y por categoría), panel con gráficos, búsqueda, tema, datos de ejemplo, PWA sin conexión.
 - Etapa 2 lista: cuotas (`plans`, transacciones con `planId`), cuentas del hogar (`bills`, pagos con `billId`), recordatorios nativos (`src/lib/notify.ts`), indicadores de mindicador.cl, proyección fijo/variable, Capacitor + CI.
+- Extra: cuentas semestrales/anuales (`frequency`, `dueMonth`), vista de escritorio con menú lateral, sincronización con Supabase.
 - Luego: escaneo de boletas con Tesseract.js (Etapa 3); respaldo y exportación a Excel con ExcelJS (Etapa 4).

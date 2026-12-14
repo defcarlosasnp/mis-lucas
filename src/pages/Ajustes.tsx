@@ -9,6 +9,7 @@ import type { Category, TxType } from '@/db/db';
 import { Button, Card, CardTitle, Input, Label, Segmented, Sheet } from '@/components/ui';
 import { CategoryIcon, ICONS, COLORS } from '@/components/CategoryIcon';
 import { cn } from '@/lib/utils';
+import { SyncCard } from '@/components/SyncCard';
 
 export default function Ajustes() {
   const { theme, setTheme } = useApp();
@@ -24,6 +25,8 @@ export default function Ajustes() {
   return (
     <div className="space-y-4 animate-[fade_.3s] lg:mx-auto lg:max-w-3xl">
       <h1 className="text-xl font-bold tracking-tight">Ajustes</h1>
+
+      <SyncCard />
 
       <Card>
         <CardTitle className="mb-3">Apariencia</CardTitle>
@@ -92,7 +95,7 @@ export default function Ajustes() {
         <CardTitle className="mb-1">Tus datos</CardTitle>
         <p className="mb-3 flex gap-2 text-sm text-muted">
           <Info size={16} className="mt-0.5 shrink-0" />
-          Todo se guarda solo en este dispositivo. Los indicadores (UF, dólar, UTM) se descargan de mindicador.cl, sin enviar tus datos. El respaldo y la exportación a Excel llegan en una próxima etapa.
+          Los datos viven en este dispositivo y, si inicias sesión, también en tu cuenta. Los indicadores (UF, dólar, UTM) se descargan de mindicador.cl, sin enviar tus datos. El respaldo y la exportación a Excel llegan en una próxima etapa.
         </p>
         <div className="grid gap-2">
           <Button
@@ -132,7 +135,7 @@ export default function Ajustes() {
         </div>
       </Card>
 
-      <p className="pb-4 text-center text-xs text-muted">Mis Lucas · versión 0.2 · funciona sin conexión</p>
+      <p className="pb-4 text-center text-xs text-muted">Mis Lucas · versión 0.3 · funciona sin conexión</p>
 
       <CategorySheet editing={editing} onClose={() => setEditing(null)} />
     </div>

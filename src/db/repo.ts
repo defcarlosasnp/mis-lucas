@@ -1,5 +1,6 @@
 import { db, type Bill, type BillFrequency, type Category, type InstallmentPlan, type Transaction, type TxType, type PayMethod } from './db';
 import { splitInstallments, installmentDates } from '@/lib/commitments';
+import { SYNC_TABLES, queueDeletion } from '@/sync/engine';
 import { DEFAULT_CATEGORIES } from './seed';
 import { uid } from '@/lib/utils';
 import { toISODate, monthRange } from '@/lib/dates';
@@ -179,6 +180,8 @@ export async function setSetting(key: string, value: unknown) {
 }
 
 export async function wipeAll() {
+  // clear() no dispara los hooks: se anotan los borrados a mano para que también se borren en la nube
+  for (const t of SYNC_TABLES) for (const id of await db.table(t).toCollection().primaryKeys()) queueDeletion(db.name, t, String(id));
   await db.transaction('rw', [db.transactions, db.categories, db.budgets, db.settings, db.plans, db.bills], async () => {
     await Promise.all([db.transactions.clear(), db.categories.clear(), db.budgets.clear(), db.settings.clear(), db.plans.clear(), db.bills.clear()]);
   });

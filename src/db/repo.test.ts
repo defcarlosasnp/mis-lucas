@@ -49,7 +49,7 @@ describe('base de datos local', () => {
 
   it('presupuesto en 0 se elimina', async () => {
     await setBudget('total', 100_000);
-    expect(await db.budgets.get('total')).toEqual({ id: 'total', amount: 100_000 });
+    expect(await db.budgets.get('total')).toMatchObject({ id: 'total', amount: 100_000 });
     await setBudget('total', 0);
     expect(await db.budgets.get('total')).toBeUndefined();
   });

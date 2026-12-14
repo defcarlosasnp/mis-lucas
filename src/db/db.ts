@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { installSyncHooks } from '@/sync/engine';
 
 export type TxType = 'expense' | 'income';
 export type PayMethod = 'debito' | 'credito' | 'efectivo' | 'transferencia';
@@ -93,6 +94,8 @@ export class MisLucasDB extends Dexie {
       plans: 'id, createdAt',
       bills: 'id, dueDay',
     });
+    // Marca cambios y borrados para la sincronización con la nube (si hay sesión)
+    installSyncHooks(this);
   }
 }
 

@@ -20,6 +20,8 @@ import Movimientos from '@/pages/Movimientos';
 import Presupuesto from '@/pages/Presupuesto';
 import Ajustes from '@/pages/Ajustes';
 import Cuentas from '@/pages/Cuentas';
+import { SyncBadge, SyncNotices } from '@/components/SyncCard';
+import { startSync } from '@/sync/store';
 
 interface AppCtx {
   month: string;
@@ -46,7 +48,10 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    ensureSeed().finally(() => setReady(true));
+    ensureSeed().finally(() => {
+      setReady(true);
+      startSync();
+    });
   }, []);
 
   // Atajo de escritorio: "N" abre un movimiento nuevo (si no estás escribiendo)
@@ -105,8 +110,11 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
-          <p className="mt-auto flex items-start gap-2 px-3 text-xs leading-relaxed text-muted">
-            <WifiOff size={15} className="mt-0.5 shrink-0" /> Funciona sin conexión. Tus datos quedan en este equipo.
+          <div className="mt-auto">
+            <SyncBadge />
+          </div>
+          <p className="mt-2 flex items-start gap-2 px-3 text-xs leading-relaxed text-muted">
+            <WifiOff size={15} className="mt-0.5 shrink-0" /> Funciona sin conexión.
           </p>
         </aside>
 
@@ -144,6 +152,7 @@ export default function App() {
           </nav>
         </div>
         <NativeBridge />
+        <SyncNotices />
         <TransactionForm state={form} onClose={() => setForm((f) => ({ ...f, open: false }))} />
         <Toaster position="top-center" theme={theme === 'system' ? 'system' : theme} richColors closeButton />
       </HashRouter>
