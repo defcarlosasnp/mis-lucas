@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Trash2, CreditCard, Banknote, ArrowLeftRight, Landmark } from 'lucide-react';
+import { Trash2, CreditCard, Banknote, ArrowLeftRight, Landmark, Info } from 'lucide-react';
+import { Link } from 'react-router';
 import { Button, Input, Label, Segmented, Sheet } from './ui';
 import { CategoryIcon } from './CategoryIcon';
 import { useCategories } from '@/hooks/data';
-import { addTransaction, updateTransaction, deleteTransaction, restoreTransaction } from '@/db/repo';
+import { addTransaction, updateTransaction, deleteTransaction, restoreTransaction, savePlan } from '@/db/repo';
 import type { PayMethod, Transaction, TxType } from '@/db/db';
 import { formatCLP, formatNumber, parseCLP } from '@/lib/money';
 import { todayISO } from '@/lib/dates';
@@ -42,6 +43,7 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
   const { list } = useCategories();
   const editing = state.editing;
   const amountRef = useRef<HTMLInputElement | null>(null);
+  const [cuotas, setCuotas] = useState(1);
 
   const defaults = useMemo<FormValues>(
     () =>
@@ -59,6 +61,7 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
   useEffect(() => {
     if (state.open) {
       reset(defaults);
+      setCuotas(1);
       // El teclado numérico aparece de inmediato al abrir
       setTimeout(() => amountRef.current?.focus(), 80);
     }
@@ -68,7 +71,17 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
   const amount = watch('amount');
   const cats = list.filter((c) => c.type === type && (!c.archived || c.id === editing?.categoryId));
 
+  const method = watch('method');
+  const inCuotas = !editing && type === 'expense' && method === 'credito' && cuotas > 1;
+
   const onSubmit = async (v: FormValues) => {
+    if (inCuotas) {
+      const cat = list.find((c) => c.id === v.categoryId);
+      await savePlan({ description: v.note || cat?.name || 'Compra', categoryId: v.categoryId, total: v.amount, count: cuotas, firstDate: v.date, card: '' });
+      toast.success(`${cuotas} cuotas de ${formatCLP(Math.floor(v.amount / cuotas))} agregadas`);
+      onClose();
+      return;
+    }
     if (editing) {
       await updateTransaction(editing.id, v);
       toast.success('Movimiento actualizado');
@@ -211,6 +224,43 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
           />
         </div>
 
+        {!editing && type === 'expense' && method === 'credito' && (
+          <div>
+            <Label>Cuotas</Label>
+            <div className="grid grid-cols-6 gap-1.5">
+              {[1, 2, 3, 6, 12, 24].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCuotas(c)}
+                  aria-pressed={cuotas === c}
+                  className={cn('h-9 rounded-xl border text-sm font-semibold', cuotas === c ? 'border-primary bg-primary-soft' : 'border-border text-muted')}
+                >
+                  {c === 1 ? 'Contado' : c}
+                </button>
+              ))}
+            </div>
+            {inCuotas && amount > 0 && (
+              <p className="mt-1.5 text-xs text-muted">
+                {cuotas} cuotas de {formatCLP(Math.floor(amount / cuotas))}, una cada mes desde la fecha elegida. Si tienen interés, ajústalo luego en Cuentas → Cuotas.
+              </p>
+            )}
+          </div>
+        )}
+
+        {editing?.planId && (
+          <p className="flex gap-2 rounded-xl bg-surface-2 p-3 text-xs text-muted">
+            <Info size={15} className="shrink-0" />
+            <span>
+              Es la cuota {editing.installment} de una compra en cuotas. Aquí cambias solo esta cuota; para cambiarlas todas ve a{' '}
+              <Link to="/cuentas" onClick={onClose} className="font-medium text-primary">
+                Cuentas → Cuotas
+              </Link>
+              .
+            </span>
+          </p>
+        )}
+
         <div className="flex gap-2 pt-1">
           {editing && (
             <Button variant="danger" size="lg" onClick={onDelete} aria-label="Eliminar movimiento">
@@ -218,7 +268,7 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
             </Button>
           )}
           <Button type="submit" size="lg" className="flex-1" disabled={formState.isSubmitting}>
-            {editing ? 'Guardar cambios' : `Guardar ${type === 'income' ? 'ingreso' : 'gasto'}`}
+            {editing ? 'Guardar cambios' : inCuotas ? `Guardar en ${cuotas} cuotas` : `Guardar ${type === 'income' ? 'ingreso' : 'gasto'}`}
           </Button>
         </div>
       </form>

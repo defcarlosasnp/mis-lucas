@@ -1,0 +1,63 @@
+# Compila la APK de Android y la publica en Releases para descargarla desde el teléfono.
+name: Android (APK)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon \
+            -PversionCode=${{ github.run_number }} \
+            -PversionName=0.2.${{ github.run_number }}
+          cp app/build/outputs/apk/debug/app-debug.apk "../mis-lucas-0.2.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mis-lucas-apk
+          path: mis-lucas-*.apk
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Mis Lucas 0.2.${{ github.run_number }} (APK de prueba)
+          make_latest: true
+          files: mis-lucas-*.apk
+          body: |
+            APK de prueba generada automáticamente desde `${{ github.sha }}`.
+
+            **Instalar en Android:** descarga el archivo `.apk` desde el teléfono, ábrelo y permite
+            "instalar apps desconocidas" para tu navegador cuando lo pida. Las versiones nuevas se
+            instalan encima de la anterior y conservan tus datos.

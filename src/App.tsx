@@ -1,7 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { HashRouter, NavLink, Route, Routes } from 'react-router';
+import { HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router';
 import { Toaster } from 'sonner';
-import { LayoutDashboard, ListOrdered, Target, Settings, Plus } from 'lucide-react';
+import { LayoutDashboard, ListOrdered, Target, CalendarClock, Plus } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { LocalNotifications } from '@capacitor/local-notifications';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/db/db';
+import { syncReminders } from '@/lib/notify';
+import { shiftMonth } from '@/lib/dates';
 import { TransactionForm, type FormState } from '@/components/TransactionForm';
 import { ensureSeed } from '@/db/repo';
 import { currentMonth } from '@/lib/dates';
@@ -12,6 +19,7 @@ import Inicio from '@/pages/Inicio';
 import Movimientos from '@/pages/Movimientos';
 import Presupuesto from '@/pages/Presupuesto';
 import Ajustes from '@/pages/Ajustes';
+import Cuentas from '@/pages/Cuentas';
 
 interface AppCtx {
   month: string;
@@ -27,8 +35,8 @@ export const useApp = () => useContext(Ctx)!;
 const NAV = [
   { to: '/', label: 'Inicio', icon: LayoutDashboard },
   { to: '/movimientos', label: 'Movimientos', icon: ListOrdered },
+  { to: '/cuentas', label: 'Cuentas', icon: CalendarClock },
   { to: '/presupuesto', label: 'Presupuesto', icon: Target },
-  { to: '/ajustes', label: 'Ajustes', icon: Settings },
 ];
 
 export default function App() {
@@ -61,6 +69,7 @@ export default function App() {
                 <Route path="/movimientos" element={<Movimientos />} />
                 <Route path="/presupuesto" element={<Presupuesto />} />
                 <Route path="/ajustes" element={<Ajustes />} />
+                <Route path="/cuentas" element={<Cuentas />} />
               </Routes>
             )}
           </main>
@@ -85,6 +94,7 @@ export default function App() {
             </div>
           </nav>
         </div>
+        <NativeBridge />
         <TransactionForm state={form} onClose={() => setForm((f) => ({ ...f, open: false }))} />
         <Toaster position="top-center" theme={theme === 'system' ? 'system' : theme} richColors closeButton />
       </HashRouter>
@@ -105,4 +115,42 @@ function NavItem({ to, label, icon: Icon }: (typeof NAV)[number]) {
       {label}
     </NavLink>
   );
+}
+
+/**
+ * Integración con Android/iOS (Capacitor): botón "atrás", tocar una notificación
+ * y mantener programados los recordatorios de cuentas. En la web no hace nada.
+ */
+function NativeBridge() {
+  const navigate = useNavigate();
+  const bills = useLiveQuery(() => db.bills.toArray(), []);
+  const payments = useLiveQuery(() => db.transactions.where('date').aboveOrEqual(`${shiftMonth(currentMonth(), -1)}-01`).filter((t) => !!t.billId).toArray(), []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const back = CapApp.addListener('backButton', ({ canGoBack }) => {
+      // Si hay una hoja abierta, se cierra; si no, se vuelve atrás o se sale
+      if (document.querySelector('[role="dialog"]')) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      } else if (canGoBack && window.location.hash !== '#/') {
+        window.history.back();
+      } else {
+        CapApp.exitApp();
+      }
+    });
+    const tap = LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
+      const ruta = (e.notification.extra as { ruta?: string } | undefined)?.ruta;
+      if (ruta) navigate(ruta);
+    });
+    return () => {
+      back.then((h) => h.remove());
+      tap.then((h) => h.remove());
+    };
+  }, [navigate]);
+
+  useEffect(() => {
+    if (bills && payments) syncReminders(bills, payments).catch(() => {});
+  }, [bills, payments]);
+
+  return null;
 }

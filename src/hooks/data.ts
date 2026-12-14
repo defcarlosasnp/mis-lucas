@@ -29,3 +29,16 @@ export function useBudgets() {
 export function useAllTransactions() {
   return useLiveQuery(() => db.transactions.orderBy('date').reverse().toArray(), []);
 }
+
+export function useBills() {
+  return useLiveQuery(() => db.bills.toArray(), []);
+}
+
+export function usePlans() {
+  return useLiveQuery(() => db.plans.orderBy('createdAt').reverse().toArray(), []);
+}
+
+/** Todas las cuotas (movimientos con planId). */
+export function usePlanTransactions() {
+  return useLiveQuery(() => db.transactions.where('planId').above('').toArray(), []);
+}

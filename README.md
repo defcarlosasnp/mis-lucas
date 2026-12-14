@@ -3,7 +3,10 @@
 Finanzas personales para el día a día, pensada para Chile. Se instala en el teléfono como una
 app (PWA), funciona **sin conexión** y los datos se quedan solo en tu dispositivo.
 
-> Estado: **Etapa 1** — movimientos, categorías, presupuestos, panel con gráficos y modo sin conexión.
+> Estado: **Etapa 2** — cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar y app de Android.
+>
+> - Web: https://defcarlosasnp.github.io/mis-lucas/
+> - APK de Android: https://github.com/defcarlosasnp/mis-lucas/releases/latest
 
 ## Funciones
 
@@ -18,6 +21,13 @@ app (PWA), funciona **sin conexión** y los datos se quedan solo en tu dispositi
   borrado con "Deshacer".
 - **Categorías** personalizables (nombre, ícono y color) y archivables sin perder el historial.
 - Modo claro, oscuro o según el sistema.
+- **Compras en cuotas**: registras la compra una vez (con o sin interés) y cada cuota aparece en su mes.
+  Muestra la deuda total, lo comprometido de los próximos 12 meses y cuándo terminas de pagar.
+- **Cuentas del hogar** (luz, agua, internet, arriendo…): vencimientos del mes, "Pagar" con un toque y
+  **recordatorios** como notificación del sistema en la app de Android.
+- **Indicadores** UF, dólar, euro y UTM del día (mindicador.cl) con conversor; funcionan sin conexión
+  con los últimos valores descargados.
+- **Proyección realista**: separa el gasto variable (a tu ritmo actual) de cuotas y cuentas fijas.
 - **Datos de ejemplo** de 6 meses para probarla o mostrarla en el portafolio.
 
 ## Cómo correrla
@@ -34,6 +44,28 @@ npm run preview    # sirve dist/ para probar la PWA
 
 Para probarla en tu teléfono en la misma red wifi, usa la dirección "Network" que muestra `npm run dev`.
 
+## App de Android (Capacitor)
+
+Cada push a `main` compila la APK en GitHub Actions y la publica en
+[Releases](https://github.com/defcarlosasnp/mis-lucas/releases/latest): descárgala desde el teléfono
+e instálala. Las versiones nuevas se instalan encima y conservan los datos (están firmadas con la clave
+de prueba `android/app/mislucas-prueba.keystore`, que **no** sirve para publicar en Google Play).
+
+Para compilarla tú mismo necesitas Android Studio (JDK 21 incluido):
+
+```bash
+npm run build
+npx cap sync android
+npx cap open android   # luego Run ▶ con tu teléfono conectado por USB
+```
+
+## Publicación automática
+
+| Flujo | Qué hace |
+|---|---|
+| `.github/workflows/web.yml` | Pruebas + build + GitHub Pages (Settings → Pages → Source: GitHub Actions) |
+| `.github/workflows/android.yml` | Pruebas + APK firmada + Release descargable |
+
 ## Stack
 
 | Parte | Tecnología |
@@ -46,6 +78,7 @@ Para probarla en tu teléfono en la misma red wifi, usa la dirección "Network" 
 | Formularios | React Hook Form + Zod |
 | Fechas | date-fns (en español) |
 | PWA | vite-plugin-pwa (Workbox) |
+| App nativa | Capacitor 8 (Android) + notificaciones locales |
 | Pruebas | Vitest + fake-indexeddb; Playwright para revisar la interfaz |
 
 ## Estructura
@@ -65,7 +98,6 @@ src/
 ## Hoja de ruta
 
 - [x] **Etapa 1** — Base: movimientos, categorías, presupuestos, panel, sin conexión
-- [ ] **Etapa 2** — Compras en cuotas (calendario de lo comprometido), cuentas del hogar con
-      recordatorios, UF/UTM/dólar del día (mindicador.cl)
+- [x] **Etapa 2** — Cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar, app de Android
 - [ ] **Etapa 3** — Escanear boletas (Tesseract.js en el teléfono) y categorización que aprende
 - [ ] **Etapa 4** — Respaldo/restauración, exportar a Excel (ExcelJS), pulido para el portafolio

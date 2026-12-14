@@ -58,7 +58,7 @@ describe('base de datos local', () => {
     await ensureSeed();
     const n = await loadDemoData(new Date(2026, 11, 14));
     expect(n).toBeGreaterThan(100);
-    expect(await db.transactions.where('date').above('2026-12-14').count()).toBe(0);
+    expect(await db.transactions.where('date').above('2026-12-14').filter((t) => !t.planId).count()).toBe(0); // solo las cuotas van a futuro
     await wipeAll();
     expect(await db.transactions.count()).toBe(0);
     expect(await db.categories.count()).toBe(19);

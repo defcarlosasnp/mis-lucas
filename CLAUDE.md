@@ -16,7 +16,11 @@ App de finanzas personales para Chile (PWA sin conexión), proyecto de portafoli
 - Los datos nunca salen del dispositivo, salvo APIs públicas sin datos personales (p. ej. mindicador.cl).
 - Revisar la interfaz en un viewport de teléfono (iPhone 13) en modo claro y oscuro.
 
+- Android con Capacitor 8 (`android/`). Tras cambiar la web: `npm run build && npx cap sync android`. Las APK de prueba se firman con `android/app/mislucas-prueba.keystore` para poder actualizar sin perder datos.
+- Commits a nombre del autor: `Carlos Calderón <87336607+defcarlosasnp@users.noreply.github.com>`.
+- CI: `.github/workflows/web.yml` (GitHub Pages) y `android.yml` (APK en Releases).
+
 ## Estado
 - Etapa 1 lista: movimientos, categorías, presupuestos (total y por categoría), panel con gráficos, búsqueda, tema, datos de ejemplo, PWA sin conexión.
-- Siguiente (Etapa 2): compras en cuotas, cuentas del hogar con recordatorios, UF/UTM/dólar.
+- Etapa 2 lista: cuotas (`plans`, transacciones con `planId`), cuentas del hogar (`bills`, pagos con `billId`), recordatorios nativos (`src/lib/notify.ts`), indicadores de mindicador.cl, proyección fijo/variable, Capacitor + CI.
 - Luego: escaneo de boletas con Tesseract.js (Etapa 3); respaldo y exportación a Excel con ExcelJS (Etapa 4).

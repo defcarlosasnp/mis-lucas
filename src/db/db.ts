@@ -13,6 +13,35 @@ export interface Transaction {
   method: PayMethod;
   createdAt: number;
   updatedAt: number;
+  /** Si es una cuota: compra en cuotas a la que pertenece y número de cuota (1..n). */
+  planId?: string;
+  installment?: number;
+  /** Si es el pago de una cuenta del hogar. */
+  billId?: string;
+}
+
+/** Compra en cuotas: genera un movimiento por cada cuota en su mes. */
+export interface InstallmentPlan {
+  id: string;
+  description: string;
+  categoryId: string;
+  total: number; // lo que se paga en total (incluye intereses si los hay)
+  count: number; // número de cuotas
+  firstDate: string; // fecha de la primera cuota 'YYYY-MM-DD'
+  card: string; // tarjeta (opcional, texto libre)
+  createdAt: number;
+}
+
+/** Cuenta del hogar que se repite cada mes (luz, agua, internet, arriendo…). */
+export interface Bill {
+  id: string;
+  name: string;
+  categoryId: string;
+  amount: number; // monto estimado
+  dueDay: number; // día de vencimiento 1..31
+  remindDays: number; // avisar N días antes
+  active: boolean;
+  createdAt: number;
 }
 
 export interface Category {
@@ -41,6 +70,8 @@ export class MisLucasDB extends Dexie {
   categories!: EntityTable<Category, 'id'>;
   budgets!: EntityTable<Budget, 'id'>;
   settings!: EntityTable<Setting, 'key'>;
+  plans!: EntityTable<InstallmentPlan, 'id'>;
+  bills!: EntityTable<Bill, 'id'>;
 
   constructor(name = 'mis-lucas') {
     super(name);
@@ -49,6 +80,12 @@ export class MisLucasDB extends Dexie {
       categories: 'id, type, order',
       budgets: 'id',
       settings: 'key',
+    });
+    // v2: cuotas y cuentas del hogar (las versiones anteriores no se editan)
+    this.version(2).stores({
+      transactions: 'id, date, type, categoryId, [type+date], planId, billId',
+      plans: 'id, createdAt',
+      bills: 'id, dueDay',
     });
   }
 }

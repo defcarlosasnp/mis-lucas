@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Sun, Moon, Monitor, Plus, Archive, ArchiveRestore, Sparkles, Trash2, Info, Check } from 'lucide-react';
+import { Sun, Moon, Monitor, Plus, Archive, ArchiveRestore, Sparkles, Trash2, Info, Check, BellRing, Smartphone } from 'lucide-react';
+import { isNative, notificationsEnabled, requestNotifications } from '@/lib/notify';
 import { useApp } from '@/App';
 import { useCategories } from '@/hooks/data';
 import { saveCategory, setCategoryArchived, loadDemoData, wipeAll } from '@/db/repo';
@@ -36,6 +37,8 @@ export default function Ajustes() {
           ]}
         />
       </Card>
+
+      <Reminders />
 
       <Card className="px-2">
         <div className="mb-3 flex items-center justify-between px-2">
@@ -89,7 +92,7 @@ export default function Ajustes() {
         <CardTitle className="mb-1">Tus datos</CardTitle>
         <p className="mb-3 flex gap-2 text-sm text-muted">
           <Info size={16} className="mt-0.5 shrink-0" />
-          Todo se guarda solo en este dispositivo. Nada sale a internet. El respaldo y la exportación a Excel llegan en una próxima etapa.
+          Todo se guarda solo en este dispositivo. Los indicadores (UF, dólar, UTM) se descargan de mindicador.cl, sin enviar tus datos. El respaldo y la exportación a Excel llegan en una próxima etapa.
         </p>
         <div className="grid gap-2">
           <Button
@@ -129,10 +132,50 @@ export default function Ajustes() {
         </div>
       </Card>
 
-      <p className="pb-4 text-center text-xs text-muted">Mis Lucas · versión 0.1 · funciona sin conexión</p>
+      <p className="pb-4 text-center text-xs text-muted">Mis Lucas · versión 0.2 · funciona sin conexión</p>
 
       <CategorySheet editing={editing} onClose={() => setEditing(null)} />
     </div>
+  );
+}
+
+function Reminders() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const native = isNative();
+  useEffect(() => {
+    notificationsEnabled().then(setEnabled);
+  }, []);
+  return (
+    <Card>
+      <CardTitle className="mb-2 flex items-center gap-1.5">
+        <BellRing size={15} /> Recordatorios de cuentas
+      </CardTitle>
+      {native ? (
+        enabled ? (
+          <p className="text-sm text-muted">Activados. Te avisaremos a las 10:00 antes de que venza cada cuenta, según lo que configures en Cuentas.</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted">Permite las notificaciones para recibir un aviso antes de que venza cada cuenta, aunque la app esté cerrada.</p>
+            <Button
+              className="w-full"
+              onClick={async () => {
+                const ok = await requestNotifications();
+                setEnabled(ok);
+                if (ok) toast.success('Recordatorios activados');
+                else toast.error('Permiso denegado. Puedes activarlo en los ajustes de Android.');
+              }}
+            >
+              <BellRing size={16} /> Activar recordatorios
+            </Button>
+          </>
+        )
+      ) : (
+        <p className="flex gap-2 text-sm text-muted">
+          <Smartphone size={16} className="mt-0.5 shrink-0" />
+          En la versión web los vencimientos se muestran en Inicio. Para recibir notificaciones con la app cerrada, instala la app de Android.
+        </p>
+      )}
+    </Card>
   );
 }
 

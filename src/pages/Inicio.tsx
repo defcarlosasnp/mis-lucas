@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import { TrendingUp, TrendingDown, Wallet, Sparkles } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Sparkles, Settings, CalendarClock } from 'lucide-react';
 import { useApp } from '@/App';
-import { useBudgets, useCategories, useLastMonths, useMonthTransactions } from '@/hooks/data';
+import { useBills, useBudgets, useCategories, useLastMonths, useMonthTransactions } from '@/hooks/data';
+import { billInstances, projectMonth } from '@/lib/commitments';
+import { todayISO } from '@/lib/dates';
+import { Indicators } from '@/components/Indicators';
+import { STATUS_CLASS, STATUS_LABEL, dueText } from '@/pages/Cuentas';
 import { totals, byCategory, byMonth, budgetStatus, pace } from '@/lib/stats';
 import { formatCLP, formatCompact } from '@/lib/money';
 import { monthLabel, monthProgress } from '@/lib/dates';
@@ -29,7 +33,11 @@ export default function Inicio() {
   const total = budgets?.find((b) => b.id === 'total');
   const status = total ? budgetStatus([total], txs ?? [])[0] : undefined;
   const prog = monthProgress(month);
-  const rhythm = pace(t.expense, total?.amount, prog.elapsed, prog.total);
+  const bills = useBills();
+  const instances = useMemo(() => billInstances(bills ?? [], txs ?? [], month, todayISO()), [bills, txs, month]);
+  const proj = projectMonth(txs ?? [], prog.current ? instances : [], prog.elapsed, prog.total, todayISO());
+  const rhythm = { ...pace(t.expense, total?.amount, prog.elapsed, prog.total), projected: proj.projected, daily: proj.daily };
+  const upcoming = instances.filter((i) => i.status !== 'paid' && i.daysLeft <= 7).slice(0, 3);
   const recent = useMemo(() => [...(txs ?? [])].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1)).slice(0, 5), [txs]);
 
   if (txs === undefined) return null;
@@ -42,7 +50,12 @@ export default function Inicio() {
           <img src="./icon.svg" alt="" className="h-8 w-8" />
           <h1 className="whitespace-nowrap text-lg font-bold tracking-tight">Mis Lucas</h1>
         </div>
-        <MonthSwitcher month={month} onChange={setMonth} />
+        <div className="flex items-center">
+          <MonthSwitcher month={month} onChange={setMonth} />
+          <Link to="/ajustes" aria-label="Ajustes" className="grid h-10 w-9 place-items-center rounded-xl text-muted hover:bg-surface-2">
+            <Settings size={19} />
+          </Link>
+        </div>
       </header>
 
       {/* Saldo */}
@@ -64,6 +77,32 @@ export default function Inicio() {
           </button>
         </div>
       </Card>
+
+      {prog.current && upcoming.length > 0 && (
+        <Card className="px-2 py-2">
+          <div className="flex items-center justify-between px-2 pb-1">
+            <CardTitle className="flex items-center gap-1.5">
+              <CalendarClock size={15} /> Próximos vencimientos
+            </CardTitle>
+            <Link to="/cuentas" className="text-sm font-medium text-primary">
+              Ver cuentas
+            </Link>
+          </div>
+          {upcoming.map((i) => (
+            <Link key={i.bill.id} to="/cuentas" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-2">
+              <CategoryIcon category={byId.get(i.bill.categoryId)} size={34} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{i.bill.name}</p>
+                <p className="text-xs text-muted">{dueText(i)}</p>
+              </div>
+              <div className="flex flex-col items-end gap-0.5">
+                <span className="tabular text-sm font-semibold">{formatCLP(i.bill.amount)}</span>
+                <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-medium', STATUS_CLASS[i.status])}>{STATUS_LABEL[i.status]}</span>
+              </div>
+            </Link>
+          ))}
+        </Card>
+      )}
 
       {empty ? (
         <Card>
@@ -108,7 +147,7 @@ export default function Inicio() {
                   <p className="text-xs text-muted">Promedio diario</p>
                   <p className="tabular font-semibold">{formatCLP(rhythm.daily)}</p>
                 </div>
-                <div>
+                <div title="Gasto variable a tu ritmo actual + cuotas y cuentas del mes">
                   <p className="text-xs text-muted">Proyección a fin de mes</p>
                   <p className={cn('tabular font-semibold', total && rhythm.projected > total.amount && 'text-danger')}>{formatCLP(rhythm.projected)}</p>
                 </div>
@@ -189,6 +228,8 @@ export default function Inicio() {
               </ResponsiveContainer>
             </div>
           </Card>
+
+          <Indicators />
 
           {/* Recientes */}
           <Card className="px-2">

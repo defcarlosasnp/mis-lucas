@@ -43,7 +43,10 @@ export function TransactionRow({ tx, category, onClick }: { tx: Transaction; cat
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-surface-2">
       <CategoryIcon category={category} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{tx.note || category?.name || 'Sin categoría'}</p>
+        <p className="flex items-center gap-1.5 truncate font-medium">
+          <span className="truncate">{tx.note || category?.name || 'Sin categoría'}</span>
+          {tx.billId && <span className="shrink-0 rounded-full bg-surface-2 px-1.5 py-px text-[10px] font-medium text-muted">Cuenta</span>}
+        </p>
         <p className="truncate text-xs text-muted">
           {tx.note ? category?.name : ''}
           {tx.note && method ? ' · ' : ''}

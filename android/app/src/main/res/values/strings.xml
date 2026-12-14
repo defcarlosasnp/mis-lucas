@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mis Lucas</string>
+    <string name="title_activity_main">Mis Lucas</string>
+    <string name="package_name">cl.defcarlos.mislucas</string>
+    <string name="custom_url_scheme">cl.defcarlos.mislucas</string>
+</resources>
