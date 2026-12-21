@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { totals, byCategory, byMonth, groupByDay, budgetStatus, pace, budgetState, normalize } from './stats';
 import { formatCLP, parseCLP, formatCompact } from './money';
-import { shiftMonth, monthRange, dayLabel, monthProgress } from './dates';
+import { shiftMonth, monthRange, defaultDateFor, dayLabel, monthProgress } from './dates';
 import type { Transaction } from '@/db/db';
 
 let n = 0;
@@ -45,6 +45,11 @@ describe('fechas', () => {
   it('rango del mes, incluido febrero bisiesto', () => {
     expect(monthRange('2028-02')).toEqual(['2028-02-01', '2028-02-29']);
     expect(monthRange('2026-11')).toEqual(['2026-11-01', '2026-11-30']);
+  });
+  it('fecha inicial de un movimiento nuevo según el mes visible', () => {
+    expect(defaultDateFor('2026-12', '2026-12-21')).toBe('2026-12-21');
+    expect(defaultDateFor('2027-01', '2026-12-21')).toBe('2027-01-01');
+    expect(defaultDateFor('2026-11', '2026-12-21')).toBe('2026-11-30');
   });
   it('etiquetas de día', () => {
     const today = new Date(2026, 11, 14);

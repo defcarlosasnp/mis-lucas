@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { TrendingUp, TrendingDown, Wallet, Sparkles, Settings, CalendarClock } from 'lucide-react';
 import { useApp } from '@/App';
-import { useBills, useBudgets, useCategories, useLastMonths, useMonthTransactions } from '@/hooks/data';
+import { useBills, useBudgets, useCategories, useHasTransactions, useLastMonths, useMonthTransactions } from '@/hooks/data';
 import { billInstances, projectMonth, upcomingBills } from '@/lib/commitments';
 import { todayISO, shiftMonth } from '@/lib/dates';
 import { Indicators } from '@/components/Indicators';
@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 export default function Inicio() {
   const { month, setMonth, openEdit, openNew } = useApp();
   const txs = useMonthTransactions(month);
+  const hasAny = useHasTransactions();
   const budgets = useBudgets();
   const { byId } = useCategories();
   const { months, txs: lastTxs } = useLastMonths(month, 6);
@@ -113,9 +114,12 @@ export default function Inicio() {
         <Card className="lg:[column-span:all]">
           <EmptyState icon={<Wallet size={26} />} title="Aún no hay movimientos este mes">
             <p>Toca el botón + para registrar tu primer gasto o ingreso.</p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={() => loadDemoData()}>
-              <Sparkles size={16} /> Probar con datos de ejemplo
-            </Button>
+            {/* Solo con la app vacía: en un mes nuevo mezclaría sueldos y gastos ficticios con los reales */}
+            {hasAny === false && (
+              <Button variant="outline" size="sm" className="mt-4" onClick={() => loadDemoData()}>
+                <Sparkles size={16} /> Probar con datos de ejemplo
+              </Button>
+            )}
           </EmptyState>
         </Card>
       ) : (

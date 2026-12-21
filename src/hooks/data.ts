@@ -22,6 +22,11 @@ export function useLastMonths(month: string, n: number) {
   return { months, txs };
 }
 
+/** ¿Hay algún movimiento registrado, de cualquier mes? */
+export function useHasTransactions() {
+  return useLiveQuery(async () => (await db.transactions.count()) > 0, []);
+}
+
 export function useBudgets() {
   return useLiveQuery(() => db.budgets.toArray(), [], undefined);
 }

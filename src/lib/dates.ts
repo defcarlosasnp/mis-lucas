@@ -16,6 +16,17 @@ export function monthRange(month: string): [string, string] {
   return [`${month}-01`, `${month}-${String(getDaysInMonth(d)).padStart(2, '0')}`];
 }
 
+/**
+ * Fecha inicial de un movimiento nuevo según el mes que se está mirando:
+ * hoy en el mes actual, el día 1 en un mes futuro y el último día en uno pasado.
+ */
+export function defaultDateFor(month: string, today = todayISO()) {
+  const current = monthKey(today);
+  if (month === current) return today;
+  const [first, last] = monthRange(month);
+  return month > current ? first : last;
+}
+
 export function monthLabel(month: string, withYear = true) {
   const s = format(parseISO(`${month}-01`), withYear ? 'MMMM yyyy' : 'MMM', { locale: es });
   return s.charAt(0).toUpperCase() + s.slice(1);

@@ -9,14 +9,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import { ScanReceipt, ScanSummary, type ScanOutcome } from './ScanReceipt';
 import { suggestCategory, type Suggestion } from '@/lib/learn';
-import { shiftMonth, currentMonth } from '@/lib/dates';
+import { shiftMonth, currentMonth, defaultDateFor, monthKey, monthLabel } from '@/lib/dates';
 import { Button, Input, Label, Segmented, Sheet } from './ui';
 import { CategoryIcon } from './CategoryIcon';
 import { useCategories } from '@/hooks/data';
 import { addTransaction, updateTransaction, deleteTransaction, restoreTransaction, savePlan } from '@/db/repo';
 import type { PayMethod, Transaction, TxType } from '@/db/db';
 import { formatCLP, formatNumber, parseCLP } from '@/lib/money';
-import { todayISO } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
 const schema = z.object({
@@ -44,7 +43,7 @@ export interface FormState {
   editing?: Transaction;
 }
 
-export function TransactionForm({ state, onClose }: { state: FormState; onClose: () => void }) {
+export function TransactionForm({ state, month, onClose }: { state: FormState; month: string; onClose: () => void }) {
   const { list } = useCategories();
   const editing = state.editing;
   const amountRef = useRef<HTMLInputElement | null>(null);
@@ -61,8 +60,9 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
     () =>
       editing
         ? { type: editing.type, amount: editing.amount, categoryId: editing.categoryId, date: editing.date, note: editing.note, method: editing.method }
-        : { type: state.type ?? 'expense', amount: 0, categoryId: '', date: todayISO(), note: '', method: 'debito' },
-    [editing, state.type],
+        : { type: state.type ?? 'expense', amount: 0, categoryId: '', date: defaultDateFor(month), note: '', method: 'debito' },
+    // state.open: recalcula la fecha en cada apertura (la app puede quedar abierta de un día a otro)
+    [editing, state.type, state.open, month],
   );
 
   const { control, handleSubmit, watch, setValue, reset, register, formState } = useForm<FormValues>({
@@ -131,7 +131,9 @@ export function TransactionForm({ state, onClose }: { state: FormState; onClose:
       toast.success('Movimiento actualizado');
     } else {
       await addTransaction(v);
-      toast.success(`${v.type === 'income' ? 'Ingreso' : 'Gasto'} de ${formatCLP(v.amount)} guardado`);
+      const m = monthKey(v.date);
+      const where = m === currentMonth() ? '' : ` en ${monthLabel(m).toLowerCase()}`;
+      toast.success(`${v.type === 'income' ? 'Ingreso' : 'Gasto'} de ${formatCLP(v.amount)} guardado${where}`);
     }
     onClose();
   };

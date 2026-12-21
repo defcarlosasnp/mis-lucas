@@ -155,7 +155,7 @@ export default function App() {
         </div>
         <NativeBridge />
         <SyncNotices />
-        <TransactionForm state={form} onClose={() => setForm((f) => ({ ...f, open: false }))} />
+        <TransactionForm state={form} month={month} onClose={() => setForm((f) => ({ ...f, open: false }))} />
         <Toaster position="top-center" theme={theme === 'system' ? 'system' : theme} richColors closeButton />
       </HashRouter>
     </Ctx.Provider>
